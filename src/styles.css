@@ -1330,7 +1330,12 @@ a.row-card { text-decoration: none; color: inherit; }
 .adm-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .adm-filters select { width: auto; max-width: 220px; height: 34px; font-size: 14px; }
 .adm-filters .chip { display: inline-flex; align-items: center; gap: 5px; }
-.adm-login { max-width: 420px; }
+/* Sign-in, sign-up, reset, account setup and admin sign-in: one centered column */
+.page.narrow.auth { max-width: 420px; margin-inline: auto; }
+.auth .page-head { text-align: center; }
+.auth .adm-login-ico { justify-self: center; }
+.auth .adm-login > .text-btn { justify-self: center; }
+@media (min-width: 960px) { .page.narrow.auth { padding-top: 32px; } }
 .adm-login-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ink); color: var(--volt); }
 .pw { position: relative; display: flex; }
 .pw input { padding-right: 44px !important; }
@@ -2152,7 +2157,8 @@ html.home-stage .appbar .wordmark span { color: var(--x-dim); }
 html.home-stage .balance-pill { background: var(--x-card); color: var(--x-text); border-color: var(--x-line); }
 html.home-stage .tabbar { background: rgb(5 6 15 / 0.9); border-top-color: var(--x-line); }
 html.home-stage .tabbar a { color: rgb(246 246 251 / 0.55); }
-html.home-stage .tabbar a.active { color: var(--x-text); }
+html.home-stage .tabbar a.active,
+html.home-stage .tabbar a.active .tab-ico { color: var(--x-text); }
 html.home-stage .sidebar { background: var(--x-bg); border-right-color: var(--x-line); color: var(--x-text); }
 html.home-stage .side-nav a { color: rgb(246 246 251 / 0.6); }
 html.home-stage .side-nav a:hover { background: var(--x-card); color: var(--x-text); }
@@ -2287,12 +2293,7 @@ html.home-stage .side-wallet { background: var(--x-card); border-color: var(--x-
 .tc-who span { font-size: 12px; color: rgb(255 255 255 / 0.78); }
 .tc-jersey {
   position: absolute; right: 12px; bottom: -8px; z-index: 1; width: 112px; height: 124px;
-  background: color-mix(in srgb, var(--team) 85%, #000);
-  clip-path: polygon(28% 0, 40% 6%, 60% 6%, 72% 0, 100% 14%, 92% 36%, 84% 34%, 84% 100%, 16% 100%, 16% 34%, 8% 36%, 0 14%);
-  display: grid; place-items: center;
-  box-shadow: inset 0 0 0 4px rgb(255 255 255 / 0.15);
 }
-.tc-jersey i { font-style: normal; font-weight: 800; font-stretch: 75%; font-size: 52px; color: #fff; margin-top: 18px; text-shadow: 0 2px 0 rgb(0 0 0 / 0.25); }
 .tc-flag { position: absolute; left: 12px; bottom: 10px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 800; }
 .tc-flag.venom { background: #8b5cf6; color: #fff; }
 .tc-flag.shield { background: #22d3ee; color: #04242b; }
@@ -2314,7 +2315,6 @@ html.home-stage .side-wallet { background: var(--x-card); border-color: var(--x-
 .tcard.promo { grid-template-rows: auto 1fr auto; }
 .promo-art { display: grid; place-items: center; background: linear-gradient(160deg, #3b1c99, #15172a) !important; color: rgb(255 255 255 / 0.9); }
 .promo-art::before { display: none; }
-.art-venom { font-style: italic; font-weight: 800; font-stretch: 62%; font-size: 120px; line-height: 1; color: #b49cfb; text-shadow: 0 0 0 transparent; }
 .tc-promo-body { display: grid; gap: 4px; padding: 16px 14px; text-align: center; }
 .tc-promo-body strong { font-size: 20px; font-weight: 700; }
 .tc-promo-body span { font-size: 13px; color: var(--x-dim); }
@@ -2366,8 +2366,8 @@ html.home-stage .side-wallet { background: var(--x-card); border-color: var(--x-
 .xe-copy { display: grid; gap: 20px; align-content: center; }
 .xe-visual { position: relative; display: grid; justify-items: center; min-height: 420px; }
 .xe-photo {
-  position: absolute; inset: 40px 0 0 30%; border-radius: 24px;
-  background: url(/home/athlete.webp) center / cover no-repeat, repeating-linear-gradient(135deg, rgb(255 255 255 / 0.03) 0 12px, transparent 12px 24px), linear-gradient(160deg, #2a1470, #0e0f1c);
+  position: absolute; inset: 40px 0 0 6%; border-radius: 24px;
+  overflow: hidden; background: #061a0f;
 }
 .xe-visual .phone { position: relative; transform: rotate(-6deg); }
 .phone-empty { width: min(300px, 78vw); aspect-ratio: 300 / 610; border-radius: 48px; background: linear-gradient(160deg, #2a2a2c, #0e0e0f); }
@@ -2379,8 +2379,9 @@ html.home-stage .side-wallet { background: var(--x-card); border-color: var(--x-
 .x-popular { gap: 20px; }
 .xp-head h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; }
 .xp-head p { font-size: 13px; color: var(--x-dim); margin-top: 4px; }
-.live { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: #ff3b5c; color: #fff; font-size: 13px; font-weight: 700; }
-.live i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: live 1.6s ease-in-out infinite; }
+/* The red badge only: score cards and admin game status also use a "live" class */
+.live:not(.sc-card, .phase) { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; background: #ff3b5c; color: #fff; font-size: 13px; font-weight: 700; }
+.live:not(.sc-card, .phase) i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: live 1.6s ease-in-out infinite; }
 @keyframes live { 50% { opacity: 0.25; } }
 .xp-pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gx)); padding: 0 var(--gx); }
 .xp-pills::-webkit-scrollbar { display: none; }
@@ -2649,10 +2650,51 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
 .x-steps li { background: linear-gradient(180deg, #0c2a19, #071c10); box-shadow: inset 0 0 0 1px rgb(34 211 107 / 0.2); }
 .hv-stack span.on { background: #16a34a; }
 .promo-art { background: linear-gradient(160deg, #0f5132, #0a2315) !important; }
-.xe-photo { background: url(/home/athlete.webp) center / cover no-repeat, repeating-linear-gradient(135deg, rgb(255 255 255 / 0.03) 0 12px, transparent 12px 24px), linear-gradient(160deg, #0f5132, #061a0f); }
 .x-every { background: radial-gradient(60% 50% at 80% 60%, rgb(22 163 74 / 0.22), transparent 70%); }
 .x-btn.primary:hover { box-shadow: 0 0 0 4px rgb(34 211 107 / 0.25); }
 .xt-tabs button.on { color: #15803d; }
 .x-light { background: #eef8f1; }
 .xl-faq summary svg { color: #15803d; }
 .x-starburst { background: conic-gradient(from 0deg, #b9d8c3, #f2fbf5, #9cc2a8, #ecf8f0, #b9d8c3); }
+
+/* =========================================================
+   Original artwork (src/components/Art.tsx)
+   ========================================================= */
+.art { display: block; width: 100%; height: 100%; }
+.art-jersey { overflow: visible; filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.35)); }
+.art-num { font-family: var(--font); font-size: 82px; font-weight: 800; font-stretch: 75%; fill: #fff; stroke: rgb(0 0 0 / 0.35); stroke-width: 5px; paint-order: stroke; }
+.tc-jersey { width: 128px; height: 141px; right: 4px; bottom: -22px; }
+.art-new { width: 72px; height: 72px; flex-shrink: 0; transform: rotate(-12deg); animation: burst-in 0.8s var(--x-ease) both 0.2s; }
+.art-new text { font-family: var(--font); font-size: 56px; font-weight: 800; font-style: italic; font-stretch: 70%; fill: #0a2416; }
+.promo-art .art { height: 132px; }
+.promo-art .art-duel { width: 100%; height: auto; }
+.promo-art .art-pair { display: flex; justify-content: space-between; width: 100%; overflow: hidden; }
+.promo-art .art-pair .art { width: 118px; height: 118px; flex-shrink: 0; margin-inline: -14px; }
+.art-arena { position: absolute; inset: 0; }
+.xe-balls { position: absolute; inset: 0; pointer-events: none; }
+.xe-balls .art { position: absolute; width: 112px; height: 112px; filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.45)); }
+.xe-balls .art:nth-child(1) { right: 2%; top: 8%; }
+.xe-balls .art:nth-child(2) { right: 0; bottom: 6%; width: 136px; height: 136px; }
+.xe-balls .art:nth-child(3) { left: 4%; bottom: 14%; width: 80px; height: 80px; }
+.xe-balls .art:nth-child(4) { left: 8%; top: 14%; width: 84px; height: 84px; }
+.xf-card { position: relative; }
+.xf-card .tcard { position: relative; z-index: 1; }
+.xf-art { position: absolute; z-index: 0; left: -168px; top: -72px; width: 236px; height: auto; transform: rotate(-14deg); filter: drop-shadow(0 18px 24px rgb(0 0 0 / 0.45)); }
+.x-feature.flip .xf-art { left: auto; right: -132px; transform: rotate(14deg); }
+@media (max-width: 899px) {
+  .xf-card { width: 220px; margin-top: 44px; }
+  .xf-art { left: -58px; top: -76px; width: 150px; }
+  .x-feature.flip .xf-art { right: -56px; }
+}
+@media (max-width: 759px) {
+  .tc-jersey { width: 104px; height: 114px; }
+  .xe-photo { left: 0; right: 0; }
+  .xe-visual .phone { z-index: 1; } /* balls peek out from behind, never over the text */
+  .xe-balls .art:nth-child(1) { width: 84px; height: 84px; }
+  .xe-balls .art:nth-child(2) { width: 100px; height: 100px; }
+  .xe-balls .art:nth-child(3) { left: 0; width: 60px; height: 60px; }
+  .xe-balls .art:nth-child(4) { left: 0; width: 60px; height: 60px; }
+  .promo-art .art { height: 108px; }
+  .promo-art .art-pair .art { width: 94px; height: 94px; }
+}
+@media (prefers-reduced-motion: reduce) { .art-new { animation: none !important; } }

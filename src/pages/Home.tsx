@@ -6,6 +6,7 @@ import { PLAY_SPORTS, REAL_MONEY } from '../lib/supabase';
 import type { Direction, Projection, SportId } from '../types';
 import { Icon } from '../components/Icon';
 import { ScoresRail } from '../components/Scores';
+import { ArenaArt, BallArt, HelmetsArt, HoopsArt, JerseyArt, NewBadge, ShieldArt, VenomArt } from '../components/Art';
 import { FLEX_TABLE, MAX_PICKS, MIN_ENTRY, POWER_TABLE, entryMultiplier, maxMultiplier } from '../lib/payouts';
 import { countdown, gameTime, money } from '../lib/format';
 import { haptic, useInstallPrompt } from '../lib/device';
@@ -118,7 +119,7 @@ function TallCard({ p, interactive = true }: { p: Projection; interactive?: bool
           </span>
         </div>
         <span className="tc-jersey" aria-hidden>
-          <i>{p.player.number ?? ''}</i>
+          <JerseyArt sport={p.player.sport} number={p.player.number} />
         </span>
         {tiered && <span className={`tc-flag ${p.tier}`}>{p.tier === 'venom' ? 'Venom' : 'Shield'} ×{p.payoutFactor}</span>}
         {p.special && !tiered && (
@@ -251,9 +252,7 @@ function Hero({ cards }: { cards: Projection[] }) {
     <section className="x-hero" aria-labelledby="x-hero-title">
       <div className="x-hero-copy">
         <p className="x-badge" data-reveal>
-          <span className="burst" aria-hidden>
-            New
-          </span>
+          <NewBadge />
           Venom lines are here
         </p>
         <h1 id="x-hero-title" data-title="Home" className="x-display">
@@ -263,7 +262,7 @@ function Hero({ cards }: { cards: Projection[] }) {
           Pick 2 to {MAX_PICKS} players, call More or Less on their stat line and get every call right to win. Entries start at {money(MIN_ENTRY)}.
         </p>
         <div className="x-actions" data-reveal>
-          <Link to={signUp ? '/login?next=/board' : '/board'} className="x-btn primary">
+          <Link to={signUp ? '/login?mode=signup&next=/board' : '/board'} className="x-btn primary">
             {signUp ? 'Create account' : 'Start picking'}
           </Link>
           <a href="#how" className="x-btn ghost">
@@ -391,8 +390,16 @@ function Everything({ lines }: { lines: Projection[] }) {
         </div>
       </div>
       <div className="xe-visual" data-reveal>
-        <div className="xe-photo" aria-hidden />
+        <div className="xe-photo" aria-hidden>
+          <ArenaArt />
+        </div>
         <PhonePreview lines={lines} />
+        <div className="xe-balls" aria-hidden>
+          <BallArt kind="basketball" />
+          <BallArt kind="football" />
+          <BallArt kind="baseball" />
+          <BallArt kind="soccer" />
+        </div>
       </div>
     </section>
   );
@@ -470,7 +477,7 @@ function Wall({ board, now }: { board: Projection[]; now: number }) {
         sub={v[0] ? `${v[0].player.name} ${v[0].line} at ×${v[0].payoutFactor}` : 'Harder line, bigger payout'}
         cta="Try Venom"
         to="/board"
-        art={<span className="art-venom">V</span>}
+        art={<VenomArt />}
       />,
     );
     items.splice(
@@ -478,6 +485,8 @@ function Wall({ board, now }: { board: Projection[]; now: number }) {
       0,
       <PromoCard key="specials" title="House specials" sub="Lines the house likes tonight" cta="See specials" to="/board?sport=SPECIALS" art={<Icon name="star" size={64} strokeWidth={1.25} />} />,
     );
+    items.splice(4, 0, <PromoCard key="football" title="Football lines" sub="Yards, catches and touchdowns" cta="See football" to="/board?sport=NFL" art={<HelmetsArt />} />);
+    items.splice(9, 0, <PromoCard key="hoops" title="Basketball lines" sub="Points, boards and assists" cta="See basketball" to="/board?sport=NBA" art={<HoopsArt />} />);
     const n = 6;
     const out: ReactNode[][] = Array.from({ length: n }, () => []);
     items.forEach((it, i) => out[i % n].push(it));
@@ -664,6 +673,7 @@ export function Home() {
           to="/board"
           visual={
             <div className="xf-card">
+              <VenomArt className="xf-art" />
               <TallCard p={venomLine} />
             </div>
           }
@@ -679,6 +689,7 @@ export function Home() {
           to="/board"
           visual={
             <div className="xf-card">
+              <ShieldArt className="xf-art" />
               <TallCard p={shieldLine} />
             </div>
           }

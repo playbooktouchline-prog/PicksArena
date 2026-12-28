@@ -661,7 +661,7 @@ function Login({ onDone }: { onDone: (pass: string, data: AdminData, storage: st
   };
 
   return (
-    <div className="page narrow">
+    <div className="page narrow auth">
       <header className="page-head">
         <p className="eyebrow">Restricted</p>
         <h1>Admin</h1>
@@ -1531,7 +1531,7 @@ export function Admin() {
 
   if (REAL_MONEY && !pass)
     return (
-      <div className="page narrow">
+      <div className="page narrow auth">
         <header className="page-head">
           <h1>Admin</h1>
         </header>

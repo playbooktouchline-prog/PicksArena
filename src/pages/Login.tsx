@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { eligibleStates, listCountries, saveProfile, supabase } from '../lib/supabase';
 import { Icon } from '../components/Icon';
@@ -83,7 +83,11 @@ export function Login() {
   const [params] = useSearchParams();
   const next = params.get('next')?.startsWith('/') ? params.get('next')! : '/board';
   const navigate = useNavigate();
-  const [mode, setMode] = useState<Mode>('signin');
+  const { key } = useLocation();
+  const wantsSignUp = params.get('mode') === 'signup';
+  const [mode, setMode] = useState<Mode>(wantsSignUp ? 'signup' : 'signin');
+  // The header links can switch forms while this page is already open.
+  useEffect(() => setMode(wantsSignUp ? 'signup' : 'signin'), [wantsSignUp, key]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [dob, setDob] = useState('');
@@ -130,7 +134,7 @@ export function Login() {
 
   if (!realMoney)
     return (
-      <div className="page narrow">
+      <div className="page narrow auth">
         <header className="page-head">
           <h1>Sign in</h1>
         </header>
@@ -196,7 +200,7 @@ export function Login() {
 
   if (!accountLoaded)
     return (
-      <div className="page narrow">
+      <div className="page narrow auth">
         <p className="muted">Loading your account…</p>
       </div>
     );
@@ -204,7 +208,7 @@ export function Login() {
   // Signed in but sign-up not finished (e.g. after confirming email).
   if (session && !profile?.dob)
     return (
-      <div className="page narrow">
+      <div className="page narrow auth">
         <header className="page-head">
           <h1>Finish setting up</h1>
         </header>
@@ -225,7 +229,7 @@ export function Login() {
 
   if (session)
     return (
-      <div className="page narrow">
+      <div className="page narrow auth">
         <header className="page-head">
           <h1>You’re signed in</h1>
         </header>
@@ -245,7 +249,7 @@ export function Login() {
     );
 
   return (
-    <div className="page narrow">
+    <div className="page narrow auth">
       <header className="page-head">
         <h1>{mode === 'signup' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Sign in'}</h1>
       </header>

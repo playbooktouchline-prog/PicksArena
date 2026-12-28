@@ -72,7 +72,7 @@ function Sidebar() {
             <Link to="/login" className="tn-link">
               Sign in
             </Link>
-            <Link to="/login" className="tn-cta">
+            <Link to="/login?mode=signup" className="tn-cta">
               Create account
             </Link>
           </>
