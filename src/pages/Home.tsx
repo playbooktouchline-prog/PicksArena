@@ -6,6 +6,7 @@ import { PLAY_SPORTS, REAL_MONEY } from '../lib/supabase';
 import type { Direction, Projection, SportId } from '../types';
 import { Icon } from '../components/Icon';
 import { ScoresRail } from '../components/Scores';
+import { HouseLineups } from '../components/HouseLineups';
 import { ArenaArt, BallArt, HelmetsArt, HoopsArt, JerseyArt, NewBadge, ShieldArt, VenomArt } from '../components/Art';
 import { FLEX_TABLE, MAX_PICKS, MIN_ENTRY, POWER_TABLE, entryMultiplier, maxMultiplier } from '../lib/payouts';
 import { countdown, gameTime, money } from '../lib/format';
@@ -615,7 +616,7 @@ const FAQ = REAL_MONEY
    ========================================================= */
 
 export function Home() {
-  const { board, now, picks } = useStore();
+  const { board, byId, now, picks } = useStore();
   const install = useInstallPrompt();
   const root = useRef<HTMLDivElement>(null);
   const up = useMemo(() => upcoming(board, now), [board, now]);
@@ -645,6 +646,8 @@ export function Home() {
       </p>
 
       <Hero cards={heroCards} />
+
+      <HouseLineups />
 
       <Band label="Get started" text={REAL_MONEY ? `Entries from ${money(MIN_ENTRY)}. Payouts up to ${maxMultiplier('power', MAX_PICKS)}×.` : `Start with ${money(100)} in play credits`} cta="Start picking" to="/board" />
 
@@ -754,7 +757,7 @@ export function Home() {
           <span className="tb-count">{picks.length}</span>
           <span className="tb-text">
             <strong>Finish your ticket</strong>
-            <span>{picks.length === 1 ? 'Add one more player to play' : `Up to ${maxMultiplier('power', picks.length)}× on a Power Play`}</span>
+            <span>{picks.length === 1 ? 'Add one more player to play' : `Up to ${entryMultiplier(picks.flatMap((x) => byId.get(x.projectionId) ?? []))}× on a Power Play`}</span>
           </span>
           <Icon name="arrow" size={18} strokeWidth={2.5} />
         </Link>

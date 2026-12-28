@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyAction, EMPTY_DATA, validateAction, type AdminAction, type AdminData } from './admin';
-import { adminActuals, adminProjections, adminProjectionId } from '../lib/adminBoard';
+import { applyAction, EMPTY_DATA, MAX_LINEUPS, validateAction, type AdminAction, type AdminData } from './admin';
+import { adminActuals, adminProjections, adminProjectionId, openLineups } from '../lib/adminBoard';
 import { fullyResulted, settleEntry } from '../lib/simulate';
 import type { Entry } from '../types';
 
@@ -9,7 +9,7 @@ let n = 0;
 const id = () => `id${++n}`;
 
 function run(data: AdminData, a: AdminAction): AdminData {
-  const err = validateAction(a, data);
+  const err = validateAction(a, data, { now: NOW });
   if (err) throw new Error(err);
   return { ...applyAction(a, data, id, NOW), version: data.version + 1 };
 }
@@ -63,6 +63,59 @@ describe('admin actions', () => {
     expect(d.picks[0].actual).toBe(30);
     d = run(d, { action: 'updatePick', id: pid, patch: { actual: null } });
     expect(d.picks[0].actual).toBeUndefined();
+  });
+});
+
+describe('house lineups', () => {
+  const legs = (d: AdminData) => [
+    { pickId: d.picks[0].id, direction: 'more' as const },
+    { pickId: d.picks[1].id, direction: 'less' as const },
+  ];
+  const withLineup = () => {
+    const d = seeded();
+    return run(d, { action: 'createLineup', lineup: { title: ' Opening night ', note: 'Lean on the starters', legs: legs(d) } });
+  };
+  const shown = (d: AdminData, now = NOW) => openLineups(d, new Map(adminProjections(d).map((p) => [p.id, p])), now);
+
+  it('posts a lineup players can add', () => {
+    const [l] = shown(withLineup());
+    expect(l).toMatchObject({ title: 'Opening night', note: 'Lean on the starters' });
+    expect(l.legs.map((x) => [x.projection.player.name, x.direction])).toEqual([['Jalen Carver', 'more'], ['Kofi Okafor', 'less']]);
+  });
+
+  it('refuses tickets a player could not place', () => {
+    let d = seeded();
+    const check = (l: { title?: string; legs: unknown[] }, now = NOW) =>
+      validateAction({ action: 'createLineup', lineup: { title: 'Test', ...l } } as AdminAction, d, { now });
+    expect(check({ legs: legs(d) })).toBeNull();
+    expect(check({ title: ' ', legs: legs(d) })).toMatch(/name/);
+    expect(check({ legs: legs(d).slice(0, 1) })).toMatch(/2 to 6/);
+    expect(check({ legs: [legs(d)[0], legs(d)[0]] })).toMatch(/only once/);
+    expect(check({ legs: [legs(d)[0], { pickId: 'nope', direction: 'more' }] })).toMatch(/no longer/);
+    expect(check({ legs: [legs(d)[0], { ...legs(d)[1], direction: 'maybe' }] })).toMatch(/More or Less/);
+    expect(check({ legs: legs(d) }, NOW + 2 * 3600_000)).toMatch(/isn’t open/);
+    const gameId = d.games[0].id;
+    d = run(d, { action: 'createPick', pick: { gameId, side: 'home', playerName: 'Third Man', position: 'SF', statType: 'Points', line: 12.5, special: false, tier: 'venom', payoutFactor: 1.5 } });
+    const third = d.picks[2].id;
+    expect(check({ legs: [legs(d)[0], { pickId: third, direction: 'more' }] })).toMatch(/2 different teams/);
+    expect(check({ legs: [legs(d)[1], { pickId: third, direction: 'less' }] })).toMatch(/only be More/);
+  });
+
+  it('hides a lineup once any pick is hidden or has started, and drops it when one is deleted', () => {
+    const d = withLineup();
+    const id = d.lineups![0].id;
+    expect(shown(d, NOW + 2 * 3600_000)).toHaveLength(0);
+    expect(shown(run(d, { action: 'updatePick', id: d.picks[1].id, patch: { active: false } }))).toHaveLength(0);
+    expect(shown(run(d, { action: 'updateLineup', id, patch: { active: false } }))).toHaveLength(0);
+    expect(run(d, { action: 'deletePick', id: d.picks[1].id }).lineups).toEqual([]);
+    expect(run(d, { action: 'deleteGame', id: d.games[0].id }).lineups).toEqual([]);
+    expect(run(d, { action: 'deleteLineup', id }).lineups).toEqual([]);
+  });
+
+  it('caps the number of lineups', () => {
+    let d = seeded();
+    for (let i = 0; i < MAX_LINEUPS; i++) d = run(d, { action: 'createLineup', lineup: { title: `Lineup ${i}`, legs: legs(d) } });
+    expect(() => run(d, { action: 'createLineup', lineup: { title: 'Extra', legs: legs(d) } })).toThrow(/up to/);
   });
 });
 

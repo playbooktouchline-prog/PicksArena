@@ -74,6 +74,8 @@ interface Store {
   togglePick: (projectionId: string, direction: Direction) => void;
   removePick: (projectionId: string) => void;
   clearPicks: () => void;
+  /** Replaces the whole ticket, e.g. with a ready-made house lineup (shown as a Power Play). */
+  setPicks: (picks: Pick[]) => void;
   setPlayType: (t: PlayType) => void;
   setAmount: (n: number) => void;
   /** Places the current ticket. In real-money mode this goes through the server. */
@@ -279,6 +281,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const clearPicks = useCallback(() => setState((s) => ({ ...s, picks: [] })), []);
+  const setPicks = useCallback((picks: Pick[]) => setState((s) => ({ ...s, picks: picks.slice(0, MAX_PICKS), playType: 'power' })), []);
   const setPlayType = useCallback((playType: PlayType) => setState((s) => ({ ...s, playType })), []);
   const setAmount = useCallback((amount: number) => setState((s) => ({ ...s, amount })), []);
 
@@ -419,6 +422,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     togglePick,
     removePick,
     clearPicks,
+    setPicks,
     setPlayType,
     setAmount,
     submit,

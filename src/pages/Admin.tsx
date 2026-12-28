@@ -8,6 +8,7 @@ import { EMPTY_DATA, autoVenom, lineError, tierError, type PickTier } from '../s
 import { AdminError, adminAudit, adminCompliance, adminCompliancePost, adminDo, adminLogin, adminPayments, adminPaymentsPost, rememberPassword, savedPassword, type AuditRow, type ComplianceData, type PaymentsData } from '../lib/adminApi';
 import { REAL_MONEY, supabase } from '../lib/supabase';
 import { OperatorsCard, PlayersTab } from './admin/Players';
+import { LineupsTab } from './admin/Lineups';
 
 /** In real-money mode the dashboard authenticates with the signed-in operator's session, checked server-side. */
 async function operatorToken(): Promise<string | null> {
@@ -627,7 +628,7 @@ function CreditFunds({ run }: { run: (body: Record<string, unknown>) => Promise<
 import { gameTime } from '../lib/format';
 import { Icon } from '../components/Icon';
 
-type Tab = 'overview' | 'players' | 'games' | 'picks' | 'payments' | 'compliance' | 'audit';
+type Tab = 'overview' | 'players' | 'games' | 'picks' | 'lineups' | 'payments' | 'compliance' | 'audit';
 type Phase = 'live' | 'upcoming' | 'final' | 'cancelled';
 
 const phaseOf = (g: AdminGame, now: number): Phase =>
@@ -1431,7 +1432,7 @@ export function Admin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
-  const tab = ([...['overview', 'games', 'picks'], ...(REAL_MONEY ? ['players', 'payments', 'compliance', 'audit'] : [])].includes(params.get('tab') ?? '') ? params.get('tab') : 'overview') as Tab;
+  const tab = ([...['overview', 'games', 'picks', 'lineups'], ...(REAL_MONEY ? ['players', 'payments', 'compliance', 'audit'] : [])].includes(params.get('tab') ?? '') ? params.get('tab') : 'overview') as Tab;
   const gameFilter = params.get('game');
 
   const go = useCallback(
@@ -1598,10 +1599,10 @@ export function Admin() {
       )}
 
       <div className="seg seg-tabs adm-tabs" role="tablist">
-        {(['overview', ...(REAL_MONEY ? ['players'] : []), 'games', 'picks', ...(REAL_MONEY ? ['payments', 'compliance', 'audit'] : [])] as Tab[]).map((t) => (
+        {(['overview', ...(REAL_MONEY ? ['players'] : []), 'games', 'picks', 'lineups', ...(REAL_MONEY ? ['payments', 'compliance', 'audit'] : [])] as Tab[]).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => go(t)}>
-            {t === 'overview' ? 'Overview' : t === 'players' ? 'Players' : t === 'games' ? 'Games' : t === 'picks' ? 'Picks' : t === 'payments' ? 'Payments' : t === 'compliance' ? 'Compliance' : 'Audit log'}
-            <span className="cnt">{t === 'games' ? data.games.length : t === 'picks' ? data.picks.length : ''}</span>
+            {t === 'overview' ? 'Overview' : t === 'players' ? 'Players' : t === 'games' ? 'Games' : t === 'picks' ? 'Picks' : t === 'lineups' ? 'Lineups' : t === 'payments' ? 'Payments' : t === 'compliance' ? 'Compliance' : 'Audit log'}
+            <span className="cnt">{t === 'games' ? data.games.length : t === 'picks' ? data.picks.length : t === 'lineups' ? data.lineups?.length ?? 0 : ''}</span>
           </button>
         ))}
       </div>
@@ -1629,6 +1630,7 @@ export function Admin() {
       {tab === 'audit' && REAL_MONEY && <AuditTab />}
       {tab === 'players' && REAL_MONEY && <PlayersTab notify={notify} />}
       {tab === 'games' && <GamesTab data={data} now={now} run={run} busy={busy} go={go} />}
+      {tab === 'lineups' && <LineupsTab data={data} now={now} run={run} busy={busy} go={go} />}
       {tab === 'picks' && (
         <PicksTab
           data={data}

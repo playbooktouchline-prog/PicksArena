@@ -1,5 +1,5 @@
-import type { AdminData } from '../shared/admin';
-import type { Projection, SportId } from '../types';
+import type { AdminData, HouseLineup } from '../shared/admin';
+import type { Direction, Projection, SportId } from '../types';
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -35,6 +35,24 @@ export function adminProjections(data: AdminData): Projection[] {
       tier: pk.tier ?? 'standard',
       payoutFactor: pk.payoutFactor ?? 1,
     });
+  }
+  return out;
+}
+
+export interface OpenLineup extends Omit<HouseLineup, 'legs'> {
+  legs: { projection: Projection; direction: Direction }[];
+}
+
+/** House lineups a player can still play: shown by the admin, with every pick on the board and not started. */
+export function openLineups(data: AdminData, byId: Map<string, Projection>, now: number): OpenLineup[] {
+  const out: OpenLineup[] = [];
+  for (const l of data.lineups ?? []) {
+    if (!l.active) continue;
+    const legs = l.legs.flatMap((leg) => {
+      const projection = byId.get(adminProjectionId(leg.pickId));
+      return projection && projection.game.startsAt > now ? [{ projection, direction: leg.direction }] : [];
+    });
+    if (legs.length === l.legs.length) out.push({ ...l, legs });
   }
   return out;
 }

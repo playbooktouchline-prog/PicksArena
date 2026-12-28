@@ -73,11 +73,34 @@ export function tierError(tier: PickTier | undefined, factor: number | undefined
   return null;
 }
 
+export interface LineupLeg {
+  pickId: string;
+  direction: 'more' | 'less';
+}
+
+/** A ready-made lineup the house puts on the home page; players add every pick with one tap. */
+export interface HouseLineup {
+  id: string;
+  title: string;
+  note?: string;
+  legs: LineupLeg[];
+  /** Hidden from players when false */
+  active: boolean;
+  createdAt: number;
+}
+
+/** Same limits as a player's ticket (MIN_PICKS / MAX_PICKS in lib/payouts). */
+const LINEUP_MIN = 2;
+const LINEUP_MAX = 6;
+export const MAX_LINEUPS = 12;
+
 export interface AdminData {
   version: number;
   updatedAt: number;
   games: AdminGame[];
   picks: AdminPick[];
+  /** Missing in data saved before house lineups existed */
+  lineups?: HouseLineup[];
 }
 
 export const EMPTY_DATA: AdminData = { version: 0, updatedAt: 0, games: [], picks: [] };
@@ -97,7 +120,10 @@ export type AdminAction =
       id: string;
       patch: Partial<Pick<AdminPick, 'active' | 'special' | 'note' | 'line'>> & { actual?: number | null };
     }
-  | { action: 'deletePick'; id: string };
+  | { action: 'deletePick'; id: string }
+  | { action: 'createLineup'; lineup: Pick<HouseLineup, 'title' | 'note' | 'legs'> }
+  | { action: 'updateLineup'; id: string; patch: { active: boolean } }
+  | { action: 'deleteLineup'; id: string };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -121,8 +147,31 @@ export function lineError(line: unknown, allowWhole = false): string | null {
   return null;
 }
 
+/** A house lineup must be a ticket a player could really place. Returns an error message or null. */
+export function lineupError(l: Pick<HouseLineup, 'title' | 'note' | 'legs'> | undefined, data: AdminData, now: number): string | null {
+  if (typeof l?.title !== 'string' || l.title.trim().length < 2 || l.title.length > 40) return 'Lineup name must be 2–40 characters.';
+  if (l.note !== undefined && (typeof l.note !== 'string' || l.note.length > 140)) return 'Note must be 140 characters or fewer.';
+  if (!Array.isArray(l.legs) || l.legs.length < LINEUP_MIN || l.legs.length > LINEUP_MAX) return `Choose ${LINEUP_MIN} to ${LINEUP_MAX} picks.`;
+  const teams = new Set<string>();
+  const players = new Set<string>();
+  for (const leg of l.legs) {
+    const pick = data.picks.find((p) => p.id === leg?.pickId);
+    const game = data.games.find((g) => g.id === pick?.gameId);
+    if (!pick || !game) return 'One of those picks no longer exists.';
+    if (!pick.active || pick.actual !== undefined || game.status !== 'scheduled' || game.startsAt <= now) return `${pick.playerName}’s pick isn’t open to players.`;
+    if (leg.direction !== 'more' && leg.direction !== 'less') return 'Choose More or Less for each pick.';
+    if (leg.direction === 'less' && pick.tier && pick.tier !== 'standard') return 'Venom and Shield picks can only be More.';
+    const team = game[pick.side].abbr;
+    teams.add(team);
+    players.add(`${team}:${pick.playerName.trim().toLowerCase()}`);
+  }
+  if (players.size !== l.legs.length) return 'Use each player only once.';
+  if (teams.size < 2) return 'Choose players from at least 2 different teams.';
+  return null;
+}
+
 /** Validates an action against the current data. Returns an error message or null. */
-export function validateAction(a: AdminAction, data: AdminData, opts: { allowWholeLines?: boolean } = {}): string | null {
+export function validateAction(a: AdminAction, data: AdminData, opts: { allowWholeLines?: boolean; now?: number } = {}): string | null {
   switch (a.action) {
     case 'createGame': {
       const g = a.game;
@@ -178,6 +227,14 @@ export function validateAction(a: AdminAction, data: AdminData, opts: { allowWho
     }
     case 'deletePick':
       return data.picks.some((p) => p.id === a.id) ? null : 'Pick not found.';
+    case 'createLineup':
+      if ((data.lineups?.length ?? 0) >= MAX_LINEUPS) return `You can keep up to ${MAX_LINEUPS} lineups. Delete one first.`;
+      return lineupError(a.lineup, data, opts.now ?? Date.now());
+    case 'updateLineup':
+      if (typeof a.patch?.active !== 'boolean') return 'Choose show or hide.';
+      return data.lineups?.some((l) => l.id === a.id) ? null : 'Lineup not found.';
+    case 'deleteLineup':
+      return data.lineups?.some((l) => l.id === a.id) ? null : 'Lineup not found.';
     default:
       return 'Unknown action.';
   }
@@ -243,8 +300,36 @@ export function applyAction(a: AdminAction, data: AdminData, makeId: () => strin
     case 'deletePick':
       d.picks = d.picks.filter((p) => p.id !== a.id);
       break;
+    case 'createLineup':
+    case 'updateLineup':
+    case 'deleteLineup':
+      d.lineups = applyLineupAction(a, d.lineups ?? [], makeId, now);
+      break;
   }
+  // A lineup that lost a pick can never be played as built, so it goes too.
+  if (d.lineups) d.lineups = completeLineups(d.lineups, d.picks);
   return d;
+}
+
+export type LineupAction = Extract<AdminAction, { action: 'createLineup' | 'updateLineup' | 'deleteLineup' }>;
+
+export const isLineupAction = (a: AdminAction): a is LineupAction => ['createLineup', 'updateLineup', 'deleteLineup'].includes(a.action);
+
+/** Newest first. Used by both the file storage and the Supabase storage. */
+export function applyLineupAction(a: LineupAction, list: HouseLineup[], makeId: () => string, now: number): HouseLineup[] {
+  if (a.action === 'deleteLineup') return list.filter((l) => l.id !== a.id);
+  if (a.action === 'updateLineup') return list.map((l) => (l.id === a.id ? { ...l, active: a.patch.active } : l));
+  const { title, note, legs } = a.lineup;
+  return [
+    { id: makeId(), title: title.trim(), note: note?.trim() || undefined, legs: legs.map((l) => ({ pickId: l.pickId, direction: l.direction })), active: true, createdAt: now },
+    ...list,
+  ];
+}
+
+/** Lineups whose picks are all in the given list. */
+export function completeLineups(list: HouseLineup[], picks: AdminPick[]): HouseLineup[] {
+  const ids = new Set(picks.map((p) => p.id));
+  return list.filter((l) => l.legs.every((leg) => ids.has(leg.pickId)));
 }
 
 function cleanTeam(t: AdminTeam): AdminTeam {

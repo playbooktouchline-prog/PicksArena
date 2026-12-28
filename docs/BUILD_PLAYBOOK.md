@@ -294,6 +294,11 @@ Migration `…_operator_console.sql`, server `server/console.ts`, UI `src/pages/
 
 Migration `…_venom_shield_and_countries.sql`.
 
+**House lineups.** Operators bundle 2 to 6 open picks in Admin → Lineups; players see them on the home page
+and add every pick with one tap. They are one JSON list in `feed_state` (key `house_lineups`), so no migration
+is needed. A lineup hides itself when any pick starts, is hidden or is deleted. Entries still go through
+`place_entry`, so every money rule applies as usual.
+
 **Venom and Shield (tiered alternate lines).** PicksArena's own take on boosted/discounted alt lines.
 1. A projection has a `tier` (`standard`, `venom`, `shield`) and a `payout_factor`. Venom = a harder
    line paying more (factor above 1, at most 5). Shield = an easier line paying less (0.25 to below 1).

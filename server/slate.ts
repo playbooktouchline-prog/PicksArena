@@ -1,5 +1,6 @@
-import type { AdminAction, AdminData, AdminGame, AdminPick } from '../src/shared/admin.js';
-import { autoVenom, validateAction } from '../src/shared/admin.js';
+import { randomUUID } from 'node:crypto';
+import type { AdminAction, AdminData, AdminGame, AdminPick, HouseLineup, LineupAction } from '../src/shared/admin.js';
+import { applyLineupAction, autoVenom, completeLineups, isLineupAction, validateAction } from '../src/shared/admin.js';
 import { db } from './supabase.js';
 
 /**
@@ -75,6 +76,33 @@ function toPick(p: ProjectionRow, g: GameRow | undefined): AdminPick {
 }
 
 /**
+ * House lineups are one JSON list in the server-only feed_state table (key 'house_lineups'), so they
+ * need no migration. They only point at projections: placing an entry still goes through place_entry.
+ */
+const LINEUPS_KEY = 'house_lineups';
+
+async function readLineups(): Promise<{ list: HouseLineup[]; stamp: string | null }> {
+  const { data, error } = await db().from('feed_state').select('last_run, last_result').eq('key', LINEUPS_KEY).maybeSingle();
+  if (error) throw new Error(error.message);
+  return { list: Array.isArray(data?.last_result) ? (data.last_result as HouseLineup[]) : [], stamp: (data?.last_run as string | undefined) ?? null };
+}
+
+/** Saves only if nobody else saved in between, so two operators can't overwrite each other. */
+async function writeLineups(a: LineupAction, picks: AdminPick[]): Promise<void> {
+  const { list, stamp } = await readLineups();
+  const row = { last_run: new Date().toISOString(), last_result: applyLineupAction(a, completeLineups(list, picks), randomUUID, Date.now()) };
+  const conflict = new OperatorError('Someone else just changed the lineups. Try again.');
+  if (stamp === null) {
+    const { error } = await db().from('feed_state').insert({ key: LINEUPS_KEY, ...row });
+    if (error) throw error.code === '23505' ? conflict : new Error(error.message);
+    return;
+  }
+  const { data, error } = await db().from('feed_state').update(row).eq('key', LINEUPS_KEY).eq('last_run', stamp).select('key');
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw conflict;
+}
+
+/**
  * @param scope 'public' = what players may see (open lines on upcoming scheduled games);
  *              'operator' = everything from the last 14 days onward.
  */
@@ -94,8 +122,12 @@ export async function loadSlate(scope: 'public' | 'operator'): Promise<AdminData
     projections = data as ProjectionRow[];
   }
   const byId = new Map((games as GameRow[]).map((g) => [g.id, g]));
+  const picks = projections.map((p) => toPick(p, byId.get(p.game_id)));
+  // The board must load even if lineups can't be read.
+  const saved = await readLineups().catch(() => ({ list: [], stamp: null }));
+  const lineups = completeLineups(saved.list, picks).filter((l) => scope === 'operator' || l.active);
   const updated = Math.max(
-    0,
+    saved.stamp ? Date.parse(saved.stamp) : 0,
     ...(games as GameRow[]).map((g) => Date.parse(g.updated_at)),
     ...projections.map((p) => Date.parse(p.updated_at)),
   );
@@ -103,7 +135,8 @@ export async function loadSlate(scope: 'public' | 'operator'): Promise<AdminData
     version: updated,
     updatedAt: updated,
     games: (games as GameRow[]).map(toGame),
-    picks: projections.map((p) => toPick(p, byId.get(p.game_id))),
+    picks,
+    lineups,
   };
 }
 
@@ -139,6 +172,7 @@ export async function applySlateAction(a: AdminAction): Promise<void> {
     throw new OperatorError('Real-money games are NBA and NFL only.');
   const problem = validateAction(a, current, { allowWholeLines: true });
   if (problem) throw new OperatorError(problem);
+  if (isLineupAction(a)) return writeLineups(a, current.picks);
 
   switch (a.action) {
     case 'createGame': {

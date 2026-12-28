@@ -2758,3 +2758,36 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
 .su-calls button.on { background: var(--volt); color: var(--on-volt); }
 .su-hint { min-height: 1.45em; font-size: 14px; color: var(--ink-2); }
 .su-points { display: grid; gap: 8px; margin: 0; padding: 14px 0 0 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+
+/* House lineups: home page (src/components/HouseLineups.tsx) and admin builder (src/pages/admin/Lineups.tsx) */
+.hl { width: 100%; max-width: 1160px; margin: 0 auto; padding: 32px 16px; color: var(--ink); }
+.hl > header { margin-bottom: 16px; }
+.hl h2 { font-size: 26px; font-weight: 700; }
+.hl > header p { margin-top: 4px; font-size: 14px; color: var(--muted); }
+.hl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; align-items: start; }
+.hl-card { display: grid; gap: 12px; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.hl-card.on { border-color: var(--volt); }
+.hl-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.hl-head > div { min-width: 0; }
+.hl-head h3 { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.hl-head span { font-size: 13px; color: var(--muted); }
+.hl-head b { font-size: 30px; line-height: 1; font-weight: 700; font-stretch: 75%; color: var(--volt); }
+.hl-card a.cta { color: var(--on-volt); }
+.hl-note { font-size: 14px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+.hl-card ul { margin: 0; padding: 0; list-style: none; }
+.hl-card li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.hl-who, .hl-call { display: grid; gap: 2px; min-width: 0; }
+.hl-who strong { overflow-wrap: anywhere; }
+.hl-call { flex-shrink: 0; max-width: 50%; text-align: right; }
+.hl-call svg { vertical-align: -1px; color: var(--volt); }
+.hl-card small { font-size: 12px; color: var(--muted); }
+.hl-pay { font-size: 12px; text-align: center; color: var(--muted); }
+.ln-picks { display: grid; max-height: 420px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--line); border-radius: 12px; }
+.ln-picks li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
+.ln-picks li + li { border-top: 1px solid var(--line); }
+.ln-picks li.on { background: var(--surface-2); }
+.ln-who { display: grid; gap: 2px; min-width: 0; font-size: 14px; }
+.ln-who small { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.ln-calls { display: flex; flex-shrink: 0; gap: 6px; }
+.ln-calls button { height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 13px; font-weight: 600; }
+.ln-calls button.on { background: var(--volt); border-color: var(--volt); color: var(--on-volt); }
