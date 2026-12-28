@@ -30,7 +30,7 @@ export function SandboxCheckout() {
   };
 
   return (
-    <div className="page narrow">
+    <div className="page narrow auth">
       <div className="adm-card adm-login sandbox-checkout">
         <p className="sandbox-badge">Sandbox processor: test payments only, no real money</p>
         <h1 className="sandbox-amount">{money(amount)}</h1>
