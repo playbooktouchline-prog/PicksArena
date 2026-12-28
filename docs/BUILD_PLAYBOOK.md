@@ -61,7 +61,7 @@ Goal: prove the product loop with zero infrastructure.
 2. Native patterns: bottom tab bar, app bar, safe-area insets (`env(safe-area-inset-*)`,
    `viewport-fit=cover`), drag-to-dismiss bottom sheet, press states, `navigator.vibrate` haptics,
    16px inputs (stops iOS zoom).
-3. Design tokens in CSS custom properties with light and dark themes; one display font with a
+3. Design tokens in CSS custom properties with one dark green theme on every screen; one display font with a
    width axis (Archivo variable) carrying the personality.
 4. Generate PNG icons from SVG with Playwright screenshots (no image tools needed).
 

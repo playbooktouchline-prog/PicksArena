@@ -64,8 +64,8 @@ export default defineConfig(({ mode }) => {
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#07120c',
-        theme_color: '#0a2416',
+        background_color: '#03110a',
+        theme_color: '#03110a',
         categories: ['sports', 'games'],
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },

@@ -2654,8 +2654,11 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
 .x-every { background: radial-gradient(60% 50% at 80% 60%, rgb(22 163 74 / 0.22), transparent 70%); }
 .x-btn.primary:hover { box-shadow: 0 0 0 4px rgb(34 211 107 / 0.25); }
 .xt-tabs button.on { color: #15803d; }
-.x-light { background: #eef8f1; }
-.xl-faq summary svg { color: #15803d; }
+.x-light { background: var(--x-surface); color: var(--x-text); }
+.xl-faq details { border-bottom-color: var(--x-line); }
+.xl-faq summary svg { color: var(--volt); }
+.xl-faq p, .xl-install span { color: var(--x-dim); }
+.xl-install { background: var(--x-card); box-shadow: inset 0 0 0 1px var(--x-line); }
 .x-starburst { background: conic-gradient(from 0deg, #b9d8c3, #f2fbf5, #9cc2a8, #ecf8f0, #b9d8c3); }
 
 /* =========================================================
@@ -2699,3 +2702,24 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
   .promo-art .art-pair .art { width: 94px; height: 94px; }
 }
 @media (prefers-reduced-motion: reduce) { .art-new { animation: none !important; } }
+
+/* =========================================================
+   One dark green look on every screen
+   index.html always sets data-theme="dark"; these match the home page (--x-*).
+   ========================================================= */
+:root[data-theme='dark'] {
+  --bg: #03110a; --surface: #0a2315; --surface-2: #10321e; --night: #10321e;
+  --ink: #f1faf4; --ink-2: #b3c7ba; --muted: #9ab0a3;
+  --line: rgb(234 246 238 / 0.09); --line-strong: rgb(234 246 238 / 0.18); --seg-on: #1c4a2f; --miss: #ff7a75;
+}
+.adm-login-ico { background: var(--surface-2); }
+.pc-pick .pick.less.on, .seg-sm button.on.less { background: #eaf6ee; color: var(--brand-deep); }
+.flag-special { background: var(--volt); color: var(--brand-deep); }
+.switch input:checked + .switch-ui { background: var(--volt); }
+.ticket-bar { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.nd-btn.primary.destructive, li.miss .ep-res { color: #2a0705; }
+.toast { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong), 0 12px 32px -12px rgb(0 0 0 / 0.8); }
+.xt-tabs button.on { background: var(--volt); color: var(--brand-deep); }
+.hv-stack span.on { background: #15803d; color: #fff; }
+.live:not(.sc-card, .phase) { background: #d3213f; }
+.board-side { overflow-x: hidden; }

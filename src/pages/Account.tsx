@@ -1,7 +1,7 @@
 import { useStore } from '../store';
 import { askConfirm } from '../components/NativeDialog';
 import { money } from '../lib/format';
-import { haptic, useInstallPrompt, useTheme, type ThemePref } from '../lib/device';
+import { haptic, useInstallPrompt } from '../lib/device';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { getKyc, startKyc, type KycStatus } from '../lib/supabase';
@@ -67,7 +67,6 @@ import { Icon } from '../components/Icon';
 
 export function Account() {
   const { balance, entries, deposit, resetAccount, realMoney, session, profile, wallet, signOut } = useStore();
-  const [theme, setTheme] = useTheme();
   const install = useInstallPrompt();
   const open = entries.filter((e) => e.status === 'open');
   const atStake = open.reduce((s, e) => s + e.amount, 0);
@@ -142,20 +141,6 @@ export function Account() {
           </div>
         </section>
       )}
-
-      <section className="group">
-        <h2 className="group-title">Appearance</h2>
-        <div className="seg seg-wide" role="radiogroup" aria-label="Theme">
-          {(['system', 'light', 'dark'] as ThemePref[]).map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={theme === t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>
-              {t === 'light' && <Icon name="sun" size={15} />}
-              {t === 'dark' && <Icon name="moon" size={15} />}
-              {t === 'system' && <Icon name="phone" size={15} />}
-              {t[0].toUpperCase() + t.slice(1)}
-            </button>
-          ))}
-        </div>
-      </section>
 
       {!install.installed && (
         <section className="group">

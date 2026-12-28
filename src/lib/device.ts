@@ -9,53 +9,6 @@ export function haptic(pattern: number | number[] = 8) {
   }
 }
 
-export type ThemePref = 'system' | 'light' | 'dark';
-const THEME_KEY = 'picksarena:theme';
-
-function applyTheme(pref: ThemePref) {
-  const root = document.documentElement;
-  if (pref === 'system') delete root.dataset.theme;
-  else root.dataset.theme = pref;
-  const dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-    m.setAttribute('content', dark ? '#07120c' : '#f3f7f4');
-    m.removeAttribute('media');
-  });
-}
-
-export function useTheme(): [ThemePref, (p: ThemePref) => void] {
-  const [pref, setPref] = useState<ThemePref>(() => {
-    try {
-      const t = localStorage.getItem(THEME_KEY);
-      return t === 'light' || t === 'dark' ? t : 'system';
-    } catch {
-      return 'system';
-    }
-  });
-  useEffect(() => {
-    applyTheme(pref);
-    try {
-      if (pref === 'system') localStorage.removeItem(THEME_KEY);
-      else localStorage.setItem(THEME_KEY, pref);
-    } catch {
-      /* ignore */
-    }
-    if (pref !== 'system') return;
-    const mq = matchMedia('(prefers-color-scheme: dark)');
-    const on = () => {
-      try {
-        if (localStorage.getItem(THEME_KEY)) return;
-      } catch {
-        /* ignore */
-      }
-      applyTheme('system');
-    };
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, [pref]);
-  return [pref, setPref];
-}
-
 /** Captures the browser's install prompt (Chrome/Edge/Android) so we can offer an Install button. */
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;

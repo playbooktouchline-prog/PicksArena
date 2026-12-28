@@ -4,7 +4,6 @@ import { PullToRefresh, useCollapsingTitle, useTabNavigate } from './components/
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useStore } from './store';
 import { money } from './lib/format';
-import { useTheme } from './lib/device';
 import { Icon, type IconName } from './components/Icon';
 import { Board } from './pages/Board';
 import { Home } from './pages/Home';
@@ -136,7 +135,6 @@ export default function App() {
   const { toast, refreshAll } = useStore();
   const { pathname } = useLocation();
   const title = useCollapsingTitle(pathname);
-  useTheme();
 
   useEffect(() => {
     window.scrollTo(0, 0);
