@@ -181,7 +181,7 @@ and the operator **Payments** tab.
    `payment_methods` (processor tokens only — never card/account numbers), `payment_events`
    (append-only log of every verified webhook; unique `(provider, event_id)` = exactly-once),
    `provider_settlements` (the processor's settlement report, for reconciliation).
-2. **Deposit flow:** `start_deposit` (location, age, self-exclusion, hold and $10–$2,500 checks) →
+2. **Deposit flow:** `start_deposit` (location, age, self-exclusion, hold and $10–$40,000 checks) →
    processor hosted checkout → **signed webhook** → `process_payment_event` credits the ledger
    only if the payment exists, is still `created`, and the reported amount equals the amount we
    created. The browser redirect back never credits anything; the wallet polls until the webhook lands.

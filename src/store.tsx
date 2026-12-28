@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Direction, Entry, Pick, PlayType, Projection } from './types';
 import { generateBoard } from './data/generate';
 import { MAX_PICKS, entryMultiplier, flexAvailable, isTiered, maxMultiplier, validateLineup } from './lib/payouts';
+import { money } from './lib/format';
 import { fullyResulted, settleEntry } from './lib/simulate';
 import { EMPTY_DATA, type AdminData } from './shared/admin';
 import { adminActuals, adminProjections } from './lib/adminBoard';
@@ -396,7 +397,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const deposit = useCallback((n: number) => {
     if (REAL_MONEY) return;
     setState((s) => ({ ...s, balance: Math.round((s.balance + n) * 100) / 100 }));
-    setToast(`Added $${n} in demo credits`);
+    setToast(`Added ${money(n)} in demo credits`);
   }, []);
 
   const resetAccount = useCallback(() => {

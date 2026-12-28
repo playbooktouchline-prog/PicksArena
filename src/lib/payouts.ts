@@ -2,6 +2,9 @@ import type { Pick, PlayType, Projection } from '../types';
 
 export const MIN_PICKS = 2;
 export const MAX_PICKS = 6;
+/** Per deposit, in dollars. The database enforces the same numbers in start_deposit. */
+export const MIN_DEPOSIT = 10;
+export const MAX_DEPOSIT = 40_000;
 export const MIN_ENTRY = 1;
 export const MAX_ENTRY = 1000;
 

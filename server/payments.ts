@@ -141,7 +141,7 @@ const providers: Record<string, PaymentProvider> = { sandbox };
 const MONEY_ERRORS: [RegExp, number, string][] = [
   [/insufficient_funds/, 402, 'That’s more than your available balance.'],
   [/deposit_below_minimum/, 422, 'The minimum deposit is $10.'],
-  [/deposit_above_maximum/, 422, 'The maximum deposit is $2,500 at a time.'],
+  [/deposit_above_maximum/, 422, 'The maximum deposit is $40,000 at a time.'],
   [/withdrawal_below_minimum/, 422, 'The minimum withdrawal is $10.'],
   [/kyc_required/, 403, 'Verify your identity on the Account page before withdrawing.'],
   [/method_not_found|method_not_verified/, 422, 'Withdrawals go back to a payment method you’ve deposited with. Choose one of those.'],

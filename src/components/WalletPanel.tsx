@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { money } from '../lib/format';
+import { MAX_DEPOSIT, MIN_DEPOSIT } from '../lib/payouts';
 import {
   cancelWithdrawal,
   fetchPayments,
@@ -147,7 +148,7 @@ export function WalletPanel() {
           )}
           <label className="field">
             <span>Amount</span>
-            <input type="number" inputMode="decimal" min={10} max={mode === 'deposit' ? 2500 : undefined} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            <input type="number" inputMode="decimal" min={MIN_DEPOSIT} max={mode === 'deposit' ? MAX_DEPOSIT : undefined} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </label>
           {mode === 'withdraw' &&
             (withdrawable.length ? (
@@ -166,7 +167,7 @@ export function WalletPanel() {
             ))}
           <p className="muted small">
             {mode === 'deposit'
-              ? 'You’ll finish paying on our payment partner’s secure page. $10 minimum, $2,500 maximum per deposit.'
+              ? `You’ll finish paying on our payment partner’s secure page. $${MIN_DEPOSIT} minimum, $${MAX_DEPOSIT.toLocaleString('en-US')} maximum per deposit.`
               : `Available to withdraw: ${money(wallet?.available ?? 0)}. Withdrawals need a verified identity and are reviewed before they’re sent.`}
           </p>
           {err && <p className="ticket-error">{err}</p>}

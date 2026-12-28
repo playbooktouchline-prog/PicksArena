@@ -2734,3 +2734,9 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
 @keyframes mark-up { 0%, 55%, 100% { transform: none; } 12% { transform: translateY(-34px); } 45% { transform: translateY(14px); } }
 @keyframes mark-down { 0%, 55%, 100% { transform: none; } 12% { transform: translateY(34px); } 45% { transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) { .mark, .mark-arrows, .mark-arrows path { animation: none !important; } }
+
+/* Demo wallet: add any amount */
+.wallet-add { display: flex; align-items: flex-end; gap: 8px; max-width: 360px; margin-top: 14px; position: relative; z-index: 1; }
+.wallet-add .field { flex: 1; min-width: 0; }
+.wallet-add .field input { width: 100%; }
+.wallet-add .pill-btn { height: 44px; background: var(--volt); color: var(--on-volt); }

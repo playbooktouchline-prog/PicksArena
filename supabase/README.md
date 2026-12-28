@@ -92,6 +92,10 @@ never run it against a real Supabase project.
   one request at a time take the next import run. Games imported from TheSportsDB carry
   `external_id = 'tsdb:<event id>'`.
 
+## Deposit maximum (`20261228000010`)
+
+- `start_deposit` accepts $10 to $40,000 per deposit (was $2,500). Every other check is unchanged.
+
 ## Next phases
 
 7. fraud and risk.

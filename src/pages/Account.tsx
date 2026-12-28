@@ -3,7 +3,8 @@ import { askConfirm } from '../components/NativeDialog';
 import { money } from '../lib/format';
 import { haptic, useInstallPrompt } from '../lib/device';
 import { Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { MAX_DEPOSIT } from '../lib/payouts';
 import { getKyc, startKyc, type KycStatus } from '../lib/supabase';
 import { WalletPanel } from '../components/WalletPanel';
 
@@ -65,6 +66,30 @@ function IdentityCard() {
 }
 import { Icon } from '../components/Icon';
 
+/** Demo only: add any amount of play credits, up to the same maximum as a real deposit. */
+function DemoDeposit({ onAdd }: { onAdd: (n: number) => void }) {
+  const [amount, setAmount] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const n = Math.round(Number(amount) * 100) / 100;
+    if (!(n >= 1 && n <= MAX_DEPOSIT)) return;
+    haptic(10);
+    onAdd(n);
+    setAmount('');
+  };
+  return (
+    <form className="wallet-add" onSubmit={submit}>
+      <label className="field">
+        <span>Other amount, up to ${MAX_DEPOSIT.toLocaleString('en-US')}</span>
+        <input type="number" inputMode="decimal" min={1} max={MAX_DEPOSIT} step="0.01" placeholder="Amount in dollars" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+      </label>
+      <button type="submit" className="pill-btn">
+        Add
+      </button>
+    </form>
+  );
+}
+
 export function Account() {
   const { balance, entries, deposit, resetAccount, realMoney, session, profile, wallet, signOut } = useStore();
   const install = useInstallPrompt();
@@ -117,6 +142,7 @@ export function Account() {
             </button>
           ))}
         </div>
+        <DemoDeposit onAdd={deposit} />
         <p className="wallet-fine">Play-money credits for the demo.</p>
       </section>
       )}
