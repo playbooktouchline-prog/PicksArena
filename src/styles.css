@@ -1330,6 +1330,7 @@ a.row-card { text-decoration: none; color: inherit; }
 .adm-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .adm-filters select { width: auto; max-width: 220px; height: 34px; font-size: 14px; }
 .adm-filters .chip { display: inline-flex; align-items: center; gap: 5px; }
+.adm-login { max-width: 420px; }
 /* Sign-in, sign-up, reset, account setup and admin sign-in: one centered column */
 .page.narrow.auth { max-width: 420px; margin-inline: auto; }
 .auth .page-head { text-align: center; }
