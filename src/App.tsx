@@ -28,8 +28,10 @@ function Mark({ size = 28 }: { size?: number }) {
   return (
     <svg viewBox="0 0 512 512" width={size} height={size} aria-hidden className="mark">
       <rect width="512" height="512" rx="112" fill="var(--ink)" />
-      <path d="M156 236 256 136l100 100" fill="none" stroke="var(--volt)" strokeWidth="56" strokeLinecap="square" />
-      <path d="M156 296l100 100 100-100" fill="none" stroke="var(--bg)" strokeWidth="56" strokeLinecap="square" />
+      <g className="mark-arrows">
+        <path d="M156 236 256 136l100 100" fill="none" stroke="var(--volt)" strokeWidth="56" strokeLinecap="square" />
+        <path d="M156 296l100 100 100-100" fill="none" stroke="var(--bg)" strokeWidth="56" strokeLinecap="square" />
+      </g>
     </svg>
   );
 }

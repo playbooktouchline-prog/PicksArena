@@ -2723,3 +2723,14 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
 .hv-stack span.on { background: #15803d; color: #fff; }
 .live:not(.sc-card, .phase) { background: #d3213f; }
 .board-side { overflow-x: hidden; }
+
+/* Logo: every 2 seconds the More and Less arrows spring apart, spin once and snap back */
+.mark { animation: mark-hop 2s ease-in-out infinite; }
+.mark-arrows { transform-origin: 256px 256px; animation: mark-spin 2s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+.mark-arrows path:first-child { animation: mark-up 2s ease-in-out infinite; }
+.mark-arrows path:last-child { animation: mark-down 2s ease-in-out infinite; }
+@keyframes mark-hop { 0%, 50%, 100% { transform: none; } 12% { transform: scale(0.92); } 30% { transform: scale(1.12); } }
+@keyframes mark-spin { 0%, 10% { transform: rotate(0deg); } 45%, 100% { transform: rotate(360deg); } }
+@keyframes mark-up { 0%, 55%, 100% { transform: none; } 12% { transform: translateY(-34px); } 45% { transform: translateY(14px); } }
+@keyframes mark-down { 0%, 55%, 100% { transform: none; } 12% { transform: translateY(34px); } 45% { transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .mark, .mark-arrows, .mark-arrows path { animation: none !important; } }
