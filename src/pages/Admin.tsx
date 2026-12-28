@@ -7,8 +7,11 @@ import type { AdminAction, AdminData, AdminGame, AdminPick, AdminSport, AdminTea
 import { EMPTY_DATA, autoVenom, lineError, tierError, type PickTier } from '../shared/admin';
 import { AdminError, adminAudit, adminCompliance, adminCompliancePost, adminDo, adminLogin, adminPayments, adminPaymentsPost, rememberPassword, savedPassword, type AuditRow, type ComplianceData, type PaymentsData } from '../lib/adminApi';
 import { REAL_MONEY, supabase } from '../lib/supabase';
+import { PAY_TYPES } from '../shared/community';
 import { OperatorsCard, PlayersTab } from './admin/Players';
 import { LineupsTab } from './admin/Lineups';
+import { SupportTab, useSupportThreads } from './admin/Support';
+import { TestimonialsTab } from './admin/Testimonials';
 
 /** In real-money mode the dashboard authenticates with the signed-in operator's session, checked server-side. */
 async function operatorToken(): Promise<string | null> {
@@ -353,6 +356,32 @@ function PaymentsTab({ notify }: { notify: (m: string) => void }) {
       {d.sandbox && <p className="adm-banner">Sandbox processor: test payments only. No real money moves. Turn this off before launch.</p>}
       {err && <p className="ticket-error">{err}</p>}
 
+      {d.payTypes && (
+        <section className="adm-card">
+          <header className="adm-card-head">
+            <h2>Payment types</h2>
+          </header>
+          <p className="muted small">Choose how players can add money. A type only shows to players once a connected processor can take it.</p>
+          <ul className="jur-grid">
+            {d.payTypes.map((t) => {
+              const info = PAY_TYPES.find((x) => x.id === t.id)!;
+              return (
+                <li key={t.id} className={t.enabled && t.supported ? 'on' : ''}>
+                  <label className="switch">
+                    <input type="checkbox" checked={t.enabled} disabled={busy} onChange={(e) => act({ action: 'setPayType', id: t.id, enabled: e.target.checked })} />
+                    <span className="switch-ui" aria-hidden />
+                    <span>
+                      <strong>{info.label}</strong>
+                      <small>{t.supported ? (t.enabled ? 'Players can use this' : 'Off') : `Not connected. ${info.hint}`}</small>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       <section className="adm-card">
         <header className="adm-card-head">
           <h2>Withdrawals to review</h2>
@@ -513,6 +542,12 @@ function PaymentsTab({ notify }: { notify: (m: string) => void }) {
   );
 }
 
+/** Log details as "amount cents: 5000, enabled: yes"; the action is already the row's title. */
+const describeDetails = (d: unknown) =>
+  Object.entries((d ?? {}) as Record<string, unknown>)
+    .filter(([k, v]) => k !== 'action' && v !== null && v !== '')
+    .map(([k, v]) => `${k.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase()}: ${v === true ? 'yes' : v === false ? 'no' : typeof v === 'object' ? JSON.stringify(v) : v}`)
+    .join(', ');
 function AuditTab() {
   const [rows, setRows] = useState<AuditRow[] | null>(null);
   const [action, setAction] = useState('');
@@ -532,7 +567,7 @@ function AuditTab() {
   return (
     <section className="adm-card">
       <header className="adm-card-head wrap">
-        <h2>Audit log</h2>
+        <h2>Activity log</h2>
         <form
           className="adm-filters"
           onSubmit={(e) => {
@@ -570,12 +605,12 @@ function AuditTab() {
           {rows.map((r) => (
             <li key={r.id}>
               <span className="audit-when">{new Date(r.at).toLocaleString()}</span>
-              <strong>{r.action}</strong>
+              <strong>{r.action.replace(/^operator\./, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[._]/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}</strong>
               <span className="muted small">
                 by {r.actor}
                 {r.subject ? `, player ${r.subject}` : ''}
               </span>
-              <code className="audit-details">{JSON.stringify(r.details)}</code>
+              <span className="muted small">{describeDetails(r.details)}</span>
             </li>
           ))}
         </ul>
@@ -628,7 +663,7 @@ function CreditFunds({ run }: { run: (body: Record<string, unknown>) => Promise<
 import { gameTime } from '../lib/format';
 import { Icon } from '../components/Icon';
 
-type Tab = 'overview' | 'players' | 'games' | 'picks' | 'lineups' | 'payments' | 'compliance' | 'audit';
+type Tab = 'overview' | 'players' | 'games' | 'picks' | 'lineups' | 'payments' | 'support' | 'testimonials' | 'compliance' | 'audit';
 type Phase = 'live' | 'upcoming' | 'final' | 'cancelled';
 
 const phaseOf = (g: AdminGame, now: number): Phase =>
@@ -1432,8 +1467,9 @@ export function Admin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
-  const tab = ([...['overview', 'games', 'picks', 'lineups'], ...(REAL_MONEY ? ['players', 'payments', 'compliance', 'audit'] : [])].includes(params.get('tab') ?? '') ? params.get('tab') : 'overview') as Tab;
+  const tab = ([...['overview', 'games', 'picks', 'lineups'], ...(REAL_MONEY ? ['players', 'payments', 'support', 'testimonials', 'compliance', 'audit'] : [])].includes(params.get('tab') ?? '') ? params.get('tab') : 'overview') as Tab;
   const gameFilter = params.get('game');
+  const support = useSupportThreads(REAL_MONEY && !!pass);
 
   const go = useCallback(
     (t: Tab, gameId?: string) => {
@@ -1599,10 +1635,10 @@ export function Admin() {
       )}
 
       <div className="seg seg-tabs adm-tabs" role="tablist">
-        {(['overview', ...(REAL_MONEY ? ['players'] : []), 'games', 'picks', 'lineups', ...(REAL_MONEY ? ['payments', 'compliance', 'audit'] : [])] as Tab[]).map((t) => (
+        {(['overview', ...(REAL_MONEY ? ['players'] : []), 'games', 'picks', 'lineups', ...(REAL_MONEY ? ['payments', 'support', 'testimonials', 'compliance', 'audit'] : [])] as Tab[]).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => go(t)}>
-            {t === 'overview' ? 'Overview' : t === 'players' ? 'Players' : t === 'games' ? 'Games' : t === 'picks' ? 'Picks' : t === 'lineups' ? 'Lineups' : t === 'payments' ? 'Payments' : t === 'compliance' ? 'Compliance' : 'Audit log'}
-            <span className="cnt">{t === 'games' ? data.games.length : t === 'picks' ? data.picks.length : t === 'lineups' ? data.lineups?.length ?? 0 : ''}</span>
+            {t === 'overview' ? 'Overview' : t === 'players' ? 'Players' : t === 'games' ? 'Games' : t === 'picks' ? 'Picks' : t === 'lineups' ? 'Lineups' : t === 'payments' ? 'Payments' : t === 'support' ? 'Support' : t === 'testimonials' ? 'Testimonials' : t === 'compliance' ? 'Compliance' : 'Activity log'}
+            <span className="cnt">{t === 'games' ? data.games.length : t === 'picks' ? data.picks.length : t === 'lineups' ? data.lineups?.length ?? 0 : t === 'support' ? support.threads?.filter((x) => x.operator_unread).length || '' : ''}</span>
           </button>
         ))}
       </div>
@@ -1628,7 +1664,9 @@ export function Admin() {
       {tab === 'compliance' && REAL_MONEY && <ComplianceTab notify={notify} />}
       {tab === 'payments' && REAL_MONEY && <PaymentsTab notify={notify} />}
       {tab === 'audit' && REAL_MONEY && <AuditTab />}
-      {tab === 'players' && REAL_MONEY && <PlayersTab notify={notify} />}
+      {tab === 'players' && REAL_MONEY && <PlayersTab notify={notify} initial={params.get('player')} />}
+      {tab === 'support' && REAL_MONEY && <SupportTab {...support} openPlayer={(id) => setParams({ tab: 'players', player: id })} />}
+      {tab === 'testimonials' && REAL_MONEY && <TestimonialsTab notify={notify} />}
       {tab === 'games' && <GamesTab data={data} now={now} run={run} busy={busy} go={go} />}
       {tab === 'lineups' && <LineupsTab data={data} now={now} run={run} busy={busy} go={go} />}
       {tab === 'picks' && (

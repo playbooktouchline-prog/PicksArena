@@ -6,6 +6,7 @@ import { OperatorError, applySlateAction, loadSlate } from './slate.js';
 import { applyDecision } from './kyc.js';
 import { ConsoleError, addNote, failPendingDeposit, forceSettleLeg, isOperatorUser, listOperators, playerDetail, playerSearch, setOperator } from './console.js';
 import { feedStatus, maybeSync } from './feed.js';
+import { CommunityError, listTestimonials, setPayType, supportAction, supportThread, supportThreads, testimonialAction, testimonialUpload } from './community.js';
 import { PaymentsOperatorError, importSettlements, paymentsView, reviewWithdrawal, simulateChargeback } from './payments.js';
 
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
@@ -80,6 +81,9 @@ export async function adminGET(req: Request): Promise<Response> {
         return json({ error: (e as Error).message }, e instanceof ConsoleError ? 404 : 500);
       }
     }
+    if (supabaseConfigured() && view === 'support') return json({ threads: await supportThreads(emailOf) });
+    if (supabaseConfigured() && view === 'supportThread') return json(await supportThread(new URL(req.url).searchParams.get('id') ?? ''));
+    if (supabaseConfigured() && view === 'testimonials') return json({ testimonials: await listTestimonials(true) });
     if (supabaseConfigured() && view === 'operators') return json({ operators: await listOperators() });
     if (supabaseConfigured()) return json({ data: await loadSlate('operator'), storage: 'supabase' });
     return json({ data: await loadData(), storage: storageMode() });
@@ -105,8 +109,11 @@ export async function adminPOST(req: Request): Promise<Response> {
     if (limited) return limited;
     const res = await operatorAction(body, act, by);
     // These actions write their own, more detailed audit rows (database function or console).
-    if (res.ok && !['addNote', 'setOperator', 'forceSettleLeg'].includes(act)) {
-      const { csv: _csv, baseVersion: _v, ...details } = body as unknown as Record<string, unknown>;
+    // Support messages stay out of the log: it can never be edited, and people write personal things.
+    if (res.ok && !['addNote', 'setOperator', 'forceSettleLeg', 'testimonialUpload'].includes(act)) {
+      const { csv: _csv, baseVersion: _v, message: _m, ...rest } = body as unknown as Record<string, unknown>;
+      // A customer can ask for their testimonial to be removed, so their name and words stay out too.
+      const details: Record<string, unknown> = act === 'createTestimonial' ? { consent: rest.consent } : rest;
       const subject = typeof details.userId === 'string' ? details.userId : null;
       await audit(`operator:${by}`, `operator.${act}`, subject, details);
     }
@@ -147,6 +154,24 @@ async function operatorAction(body: AdminAction & { baseVersion?: number }, act:
           return json({ ok: true });
         } catch (e) {
           return json({ error: (e as Error).message }, e instanceof ConsoleError ? 422 : 500);
+        }
+      }
+      if (COMMUNITY_ACTIONS.includes(act)) {
+        const b = body as unknown as Record<string, unknown> & { action: string };
+        try {
+          if (act === 'testimonialUpload') return json(await testimonialUpload(b));
+          if (act === 'setPayType') {
+            await setPayType(b.id, b.enabled, by);
+            return json({ ok: true, note: 'Saved', payments: await paymentsView(await emailsById()) });
+          }
+          if (act.startsWith('support')) {
+            await supportAction(b, by);
+            return json({ ok: true, ...(await supportThread(String(b.threadId))), threads: await supportThreads(emailOf) });
+          }
+          await testimonialAction(b);
+          return json({ ok: true, testimonials: await listTestimonials(true) });
+        } catch (e) {
+          return json({ error: (e as Error).message }, e instanceof CommunityError ? 422 : 500);
         }
       }
       if (act === 'syncFeed') {
@@ -226,6 +251,19 @@ type ComplianceAction =
   | { action: 'setCountry'; code: string; enabled: boolean; minAge: number }
   | { action: 'kycDecision'; recordId: number; status: 'approved' | 'rejected'; reason?: string }
   | { action: 'setBlocked'; userId: string; blocked: boolean };
+
+const COMMUNITY_ACTIONS = ['supportReply', 'supportStatus', 'testimonialUpload', 'createTestimonial', 'updateTestimonial', 'deleteTestimonial', 'setPayType'];
+
+/** Emails don't change often, and the dashboard asks for the same few every half minute. */
+const emailCache = new Map<string, string>();
+async function emailOf(id: string): Promise<string> {
+  if (!emailCache.has(id)) {
+    const { data } = await db().auth.admin.getUserById(id);
+    if (!data.user?.email) return id;
+    emailCache.set(id, data.user.email);
+  }
+  return emailCache.get(id)!;
+}
 
 async function emailsById(): Promise<Map<string, string>> {
   const m = new Map<string, string>();

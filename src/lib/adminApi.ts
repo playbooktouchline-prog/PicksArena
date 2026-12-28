@@ -1,4 +1,5 @@
 import type { AdminAction, AdminData } from '../shared/admin';
+import type { PayTypeRow } from '../shared/community';
 
 const PASS_KEY = 'picksarena:admin-pass';
 
@@ -74,6 +75,8 @@ export function adminCompliancePost(credential: string, body: Record<string, unk
 }
 
 export interface PaymentsData {
+  /** null until the payment types migration has run */
+  payTypes: PayTypeRow[] | null;
   sandbox: boolean;
   provider: string | null;
   withdrawalQueue: {

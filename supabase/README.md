@@ -96,6 +96,16 @@ never run it against a real Supabase project.
 
 - `start_deposit` accepts $10 to $40,000 per deposit (was $2,500). Every other check is unchanged.
 
+## Support, testimonials and payment types (`20261228000011`)
+
+- `support_threads` / `support_messages`: one conversation per player. Signed-out visitors open theirs with a
+  secret kept in their browser; only its hash is stored.
+- `testimonials`: real customers only; the row can't be saved without `consent`. Photos and videos live in the
+  public `testimonials` storage bucket, which the server creates on the first upload.
+- `pay_types`: which deposit types are on. A type is offered only if the connected processor also takes it.
+- Server-only tables (no player access). The app works without this migration: chat says it isn't available,
+  no testimonials show, and deposits have no type picker.
+
 ## Next phases
 
 7. fraud and risk.

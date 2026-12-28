@@ -6,11 +6,13 @@ import { MAX_DEPOSIT, MIN_DEPOSIT } from '../lib/payouts';
 import {
   cancelWithdrawal,
   fetchPayments,
+  getPayTypes,
   requestWithdrawal,
   startDeposit,
   type PaymentMethodRow,
   type PaymentRow,
 } from '../lib/supabase';
+import { PAY_TYPES, type PayType } from '../shared/community';
 import { Icon } from './Icon';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -35,6 +37,8 @@ export function WalletPanel() {
   const [mode, setMode] = useState<'none' | 'deposit' | 'withdraw'>('none');
   const [amount, setAmount] = useState('50');
   const [methodId, setMethodId] = useState('');
+  const [types, setTypes] = useState<PayType[] | null>(null);
+  const [payType, setPayType] = useState<PayType | undefined>();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const key = useRef(crypto.randomUUID());
@@ -50,6 +54,17 @@ export function WalletPanel() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (mode !== 'deposit') return;
+    getPayTypes().then(
+      (r) => {
+        setTypes(r.types);
+        setPayType((t) => (t && r.types?.includes(t) ? t : r.types?.[0]));
+      },
+      () => undefined, // the server checks again when they continue
+    );
+  }, [mode]);
 
   // Back from the processor: the redirect itself never credits anything — poll until the webhook lands.
   const returned = params.get('deposit');
@@ -67,7 +82,7 @@ export function WalletPanel() {
   // New form = new idempotency key; retries of the same submission reuse it.
   useEffect(() => {
     key.current = crypto.randomUUID();
-  }, [mode, amount, methodId]);
+  }, [mode, amount, methodId, payType]);
 
   const withdrawable = useMemo(() => {
     if (!data) return [];
@@ -85,7 +100,7 @@ export function WalletPanel() {
     setErr(null);
     try {
       if (mode === 'deposit') {
-        const r = await startDeposit(cents, key.current);
+        const r = await startDeposit(cents, payType, key.current);
         window.location.href = r.redirectUrl;
         return;
       }
@@ -101,6 +116,7 @@ export function WalletPanel() {
   };
 
   const latest = data?.payments[0];
+  const closed = mode === 'deposit' && types?.length === 0;
 
   return (
     <section className="group" id="wallet">
@@ -146,6 +162,19 @@ export function WalletPanel() {
               ))}
             </div>
           )}
+          {mode === 'deposit' && types && types.length > 0 && (
+            <div className="field" role="group" aria-labelledby="pay-with">
+              <span id="pay-with">Pay with</span>
+              <div className="chips-row">
+                {PAY_TYPES.filter((t) => types.includes(t.id)).map((t) => (
+                  <button key={t.id} type="button" className={`chip ${payType === t.id ? 'on' : ''}`} aria-pressed={payType === t.id} onClick={() => setPayType(t.id)}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {closed && <p className="adm-banner">Deposits aren’t open yet.</p>}
           <label className="field">
             <span>Amount</span>
             <input type="number" inputMode="decimal" min={MIN_DEPOSIT} max={mode === 'deposit' ? MAX_DEPOSIT : undefined} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} required />
@@ -171,7 +200,7 @@ export function WalletPanel() {
               : `Available to withdraw: ${money(wallet?.available ?? 0)}. Withdrawals need a verified identity and are reviewed before they’re sent.`}
           </p>
           {err && <p className="ticket-error">{err}</p>}
-          <button type="submit" className="cta" disabled={busy || !(cents >= 1000) || (mode === 'withdraw' && !withdrawable.length)}>
+          <button type="submit" className="cta" disabled={busy || closed || !(cents >= 1000) || (mode === 'withdraw' && !withdrawable.length)}>
             <span>{busy ? 'Working…' : mode === 'deposit' ? `Continue to payment` : `Request ${Number.isFinite(cents) ? money(cents / 100) : ''} withdrawal`}</span>
             <Icon name="arrow" size={18} />
           </button>

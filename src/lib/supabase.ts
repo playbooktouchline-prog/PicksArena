@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Direction, Entry, EntryPick, PickResult, Projection } from '../types';
 import { SPORTS } from '../data/sports';
+import type { PayType, SupportView, Testimonial } from '../shared/community';
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -29,6 +30,9 @@ async function token(): Promise<string | null> {
   const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
   return data.session?.access_token ?? null;
 }
+
+/** The signed-in operator's credential for the dashboard, checked on the server. */
+export const operatorToken = async () => (await token()) ?? '';
 
 /** Stable random id for this browser, used server-side (hashed) to spot accounts sharing a device. */
 export function deviceId(): string {
@@ -219,10 +223,12 @@ export async function fetchEntries(): Promise<Entry[]> {
 }
 
 // ---------- payments (phase 4) ----------
-export const startDeposit = (amountCents: number, idempotencyKey: string) =>
+/** Ways to deposit right now: [] = closed, null = nothing to choose. */
+export const getPayTypes = () => call<{ types: PayType[] | null }>('/api/board?view=paytypes');
+export const startDeposit = (amountCents: number, payType: PayType | undefined, idempotencyKey: string) =>
   call<{ redirectUrl: string; paymentId: string }>('/api/pay/deposit', {
     method: 'POST',
-    body: JSON.stringify({ amount_cents: amountCents, idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ amount_cents: amountCents, pay_type: payType, idempotency_key: idempotencyKey }),
   });
 export const requestWithdrawal = (amountCents: number, methodId: string, idempotencyKey: string) =>
   call<{ payment: { id: string; status: string } }>('/api/pay/withdraw', {
@@ -271,6 +277,29 @@ export async function fetchPayments(): Promise<{ payments: PaymentRow[]; methods
     methods: (m.data ?? []) as PaymentMethodRow[],
   };
 }
+
+// ---------- support and testimonials ----------
+const SUPPORT_KEY = 'picksarena:support';
+/** A visitor's key to their own conversation. Signed-in players don't need one. */
+const supportHeaders = (): Record<string, string> => {
+  try {
+    const t = localStorage.getItem(SUPPORT_KEY);
+    return t ? { 'x-support-token': t } : {};
+  } catch {
+    return {};
+  }
+};
+export const getSupport = (seen: boolean) => call<SupportView>(`/api/board?view=support${seen ? '&seen=1' : ''}`, { headers: supportHeaders(), cache: 'no-store' });
+export async function sendSupport(message: string, email?: string): Promise<SupportView> {
+  const r = await call<SupportView>('/api/board?view=support', { method: 'POST', headers: supportHeaders(), body: JSON.stringify({ message, email }) });
+  try {
+    if (r.token) localStorage.setItem(SUPPORT_KEY, r.token);
+  } catch {
+    /* private browsing: the chat lasts until the page closes */
+  }
+  return r;
+}
+export const getTestimonials = () => call<{ testimonials: Testimonial[] }>('/api/board?view=testimonials');
 
 // ---------- responsible gaming (phase 5) ----------
 export type LimitKind = 'deposit' | 'stake' | 'loss';

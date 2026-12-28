@@ -65,6 +65,7 @@ function IdentityCard() {
   );
 }
 import { Icon } from '../components/Icon';
+import { openSupport } from '../components/SupportChat';
 
 /** Demo only: add any amount of play credits, up to the same maximum as a real deposit. */
 function DemoDeposit({ onAdd }: { onAdd: (n: number) => void }) {
@@ -203,6 +204,20 @@ export function Account() {
             </div>
             <Icon name="arrow" size={18} />
           </Link>
+        </section>
+      )}
+
+      {realMoney && (
+        <section className="group">
+          <h2 className="group-title">Help</h2>
+          <button type="button" className="row-card" onClick={openSupport}>
+            <Icon name="chat" size={18} />
+            <div>
+              <strong>Contact support</strong>
+              <p>Message us about payments, entries or your account.</p>
+            </div>
+            <Icon name="arrow" size={18} />
+          </button>
         </section>
       )}
 

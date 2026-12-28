@@ -367,36 +367,48 @@ function PlayerDetail({ id, notify, onBack }: { id: string; notify: (m: string) 
   );
 }
 
-export function PlayersTab({ notify }: { notify: (m: string) => void }) {
+export function PlayersTab({ notify, initial }: { notify: (m: string) => void; initial?: string | null }) {
   const [q, setQ] = useState('');
+  const [total, setTotal] = useState(0);
   const [rows, setRows] = useState<SearchRow[] | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initial ?? null);
   const [err, setErr] = useState<string | null>(null);
+
+  const search = useCallback(async (term: string) => {
+    setErr(null);
+    try {
+      const r = await adminView<{ players: SearchRow[]; total: number }>(await cred(), { view: 'players', q: term });
+      setRows(r.players);
+      setTotal(r.total);
+    } catch (x) {
+      setErr((x as Error).message);
+    }
+  }, []);
+  useEffect(() => {
+    search('');
+  }, [search]);
 
   if (selected) return <PlayerDetail id={selected} notify={notify} onBack={() => setSelected(null)} />;
 
   return (
     <section className="adm-card">
       <header className="adm-card-head">
-        <h2>Find a player</h2>
+        <h2>Player accounts</h2>
+        <span className="muted">{total} in total</span>
       </header>
       <form
         className="pd-search"
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
-          setErr(null);
-          try {
-            setRows((await adminView<{ players: SearchRow[] }>(await cred(), { view: 'players', q })).players);
-          } catch (x) {
-            setErr((x as Error).message);
-          }
+          search(q);
         }}
       >
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Email or part of it, or a player ID" aria-label="Search players" />
-        <button type="submit" className="pill-btn sm" disabled={q.trim().length < 2}>
+        <button type="submit" className="pill-btn sm" disabled={q.trim().length === 1}>
           Search
         </button>
       </form>
+      <p className="muted small">Newest first. Open a player to see their activity, adjust their balance or put the account on hold.</p>
       {err && <p className="ticket-error">{err}</p>}
       {rows && rows.length === 0 && <p className="adm-empty">No players match.</p>}
       {rows && rows.length > 0 && (

@@ -7,6 +7,7 @@ import type { Direction, Projection, SportId } from '../types';
 import { Icon } from '../components/Icon';
 import { ScoresRail } from '../components/Scores';
 import { HouseLineups } from '../components/HouseLineups';
+import { Testimonials } from '../components/Testimonials';
 import { ArenaArt, BallArt, HelmetsArt, HoopsArt, JerseyArt, NewBadge, ShieldArt, VenomArt } from '../components/Art';
 import { FLEX_TABLE, MAX_PICKS, MIN_ENTRY, POWER_TABLE, entryMultiplier, maxMultiplier } from '../lib/payouts';
 import { countdown, gameTime, money } from '../lib/format';
@@ -698,6 +699,8 @@ export function Home() {
           }
         />
       )}
+
+      <Testimonials />
 
       <section className="x-light" aria-labelledby="faq-title">
         <span className="x-chip">Questions</span>

@@ -2791,3 +2791,76 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
 .ln-calls { display: flex; flex-shrink: 0; gap: 6px; }
 .ln-calls button { height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 13px; font-weight: 600; }
 .ln-calls button.on { background: var(--volt); border-color: var(--volt); color: var(--on-volt); }
+
+/* Dashboard tabs: one scrolling row, however many there are */
+.adm-tabs { max-width: 100%; overflow-x: auto; }
+.adm-tabs button { flex: 1 0 auto; padding-inline: 14px; }
+.jur-grid .switch small { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }
+
+/* Support chat (src/components/SupportChat.tsx, src/pages/admin/Support.tsx) */
+.sup-fab {
+  position: fixed; z-index: 28; right: calc(12px + var(--safe-r)); bottom: calc(var(--tabbar-h) + var(--safe-b) + 12px);
+  display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border-radius: 24px;
+  background: var(--volt); color: var(--on-volt); font-size: 14px; font-weight: 700; box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.7);
+}
+.sup-fab i { position: absolute; top: 0; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--miss); border: 2px solid var(--bg); }
+.shell:has(.ticket-bar) .sup-fab { bottom: calc(var(--tabbar-h) + var(--safe-b) + 78px); }
+.sup-panel {
+  position: fixed; z-index: 70; inset: auto 0 0 0; display: flex; flex-direction: column; max-height: min(88dvh, 640px);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 20px 20px 0 0; padding-bottom: var(--safe-b); box-shadow: 0 -12px 40px rgb(0 0 0 / 0.55);
+}
+.sup-panel > header { display: flex; justify-content: space-between; gap: 12px; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+.sup-panel h2 { font-size: 18px; font-weight: 700; }
+.sup-panel > header p, .sup-hint { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.sup-panel > form { display: grid; gap: 10px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+.sup-empty { padding: 20px 16px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.sup-messages { display: grid; align-content: start; gap: 12px; margin: 0; padding: 16px; overflow-y: auto; list-style: none; }
+.sup-panel .sup-messages { flex: 1; min-height: 96px; }
+.sup-messages li { display: grid; gap: 4px; justify-self: start; max-width: 85%; }
+.sup-messages li.mine { justify-self: end; justify-items: end; }
+.sup-messages p { padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sup-messages .mine p { background: var(--volt); color: var(--on-volt); }
+.sup-messages small { font-size: 12px; color: var(--muted); }
+.sup-admin .sup-messages { max-height: 420px; padding-inline: 0; }
+.sup-threads { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sup-threads button { position: relative; display: grid; gap: 2px; width: 100%; padding: 10px 72px 10px 12px; border-radius: 10px; text-align: left; }
+.sup-threads button.on { background: var(--surface-2); }
+.sup-threads strong { font-size: 14px; overflow-wrap: anywhere; }
+.sup-threads small { font-size: 12px; color: var(--muted); }
+.sup-threads .pd-tag { position: absolute; right: 10px; top: 12px; }
+@media (min-width: 960px) {
+  .sup-fab, .shell:has(.ticket-bar) .sup-fab { right: 24px; bottom: 24px; }
+  .shell .sup-fab.sup-fab.on-board { right: auto; left: 24px; } /* the ticket sits on the right */
+  .sup-panel { inset: auto 24px 84px auto; width: 380px; max-height: min(640px, calc(100dvh - 120px)); border-radius: 18px; padding-bottom: 0; }
+  .sup-fab.on-board + .sup-panel { inset: auto auto 84px 24px; }
+}
+
+/* Testimonials (src/components/Testimonials.tsx, src/pages/admin/Testimonials.tsx) */
+.tm { width: 100%; max-width: 1160px; margin: 0 auto; padding: 40px 16px; color: var(--ink); }
+.tm h2 { margin-bottom: 16px; font-size: 26px; font-weight: 700; }
+.tm-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; align-items: start; }
+.tm-card { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.tm-card video { display: block; width: 100%; max-height: 420px; border-radius: 12px; background: #000; }
+.tm-card blockquote { margin: 0; font-size: 16px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.tm-card figcaption { display: flex; align-items: center; gap: 12px; }
+.tm-card figcaption img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.tm-card figcaption span { display: grid; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.tm-card figcaption small, .tm-note { font-size: 13px; color: var(--muted); }
+.tm-note { margin-top: 14px; }
+.tm-admin { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.tm-admin li { display: grid; gap: 8px; }
+.tm-admin li.inactive .tm-card { opacity: 0.55; }
+.tm-admin .adm-row-actions { align-items: center; }
+.tm-consent { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; }
+.tm-consent input { flex-shrink: 0; width: 20px; height: 20px; accent-color: var(--volt); }
+.sup-admin .adm-form { display: grid; justify-items: start; }
+.sup-admin .adm-form .field { width: 100%; }
+.adm-form input[type="file"] { height: auto; padding: 8px; font-size: 14px; color: var(--ink-2); }
+.adm-form input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; }
+[aria-labelledby="pay-with"] .chips-row { display: flex; flex-wrap: wrap; }
+[aria-labelledby="pay-with"] .chip { flex: 0 0 auto; width: auto; padding-inline: 14px; }
+@media (max-width: 959px) {
+  /* Phones: a small round button, and none on Account, which has its own Contact support row */
+  .sup-fab { width: 48px; padding: 0; justify-content: center; }
+  .sup-fab span, .sup-fab.on-account { display: none; }
+}

@@ -1,8 +1,10 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import { db, limitMessage, rateLimit } from './supabase.js';
+import { db, limitMessage, rateLimit, supabaseConfigured } from './supabase.js';
 import { GEO_MESSAGES, checkLocation } from './geo.js';
 import { loadProfile, recordDevice, requirePlayer } from './rm.js';
 import { pendingDeposits } from './console.js';
+import { choosePayType, payTypes } from './community.js';
+import type { PayType } from '../src/shared/community.js';
 
 /**
  * Payments (phase 4). The processor sits behind PaymentProvider so a gaming-approved
@@ -31,8 +33,10 @@ export interface NormalizedEvent {
 
 export interface PaymentProvider {
   name: string;
+  /** Payment types this processor can take. Operators switch each one on or off. */
+  payTypes: readonly PayType[];
   /** Hosted checkout for a deposit we already recorded. */
-  createCheckout(p: { paymentId: string; amountCents: number; userId: string; origin: string }): Promise<{ providerRef: string; redirectUrl: string }>;
+  createCheckout(p: { paymentId: string; amountCents: number; userId: string; origin: string; payType?: PayType }): Promise<{ providerRef: string; redirectUrl: string }>;
   /** Starts a payout for an approved withdrawal. `afterRefSaved` runs once our record has the ref. */
   createPayout(p: { paymentId: string; amountCents: number; methodToken: string }): Promise<{ providerRef: string; afterRefSaved?: () => Promise<void> }>;
   /** Verifies the signature and returns normalized events, or null if the signature is invalid. */
@@ -86,6 +90,7 @@ export const sandbox: PaymentProvider & {
   simulate(type: EventType, ref: string, amountCents: number, extra?: Partial<NormalizedEvent>): Promise<{ status: number; results: unknown }>;
 } = {
   name: 'sandbox',
+  payTypes: ['bank', 'card', 'cashapp', 'crypto'],
   async createCheckout({ amountCents, origin }) {
     const providerRef = `sbx_dep_${randomUUID()}`;
     return { providerRef, redirectUrl: `${origin}/pay/sandbox?ref=${encodeURIComponent(providerRef)}&amount=${amountCents}` };
@@ -167,7 +172,15 @@ async function readJson<T>(req: Request): Promise<T | null> {
   }
 }
 
-/** POST /api/pay/deposit {amount_cents, idempotency_key} → {redirectUrl} to the processor's hosted checkout. */
+/** GET /api/board?view=paytypes — types a player can deposit with now; null when there is nothing to choose. */
+export async function payTypesGET(): Promise<Response> {
+  const provider = supabaseConfigured() ? paymentProvider() : null;
+  if (!provider) return json({ types: [] });
+  const rows = await payTypes(provider.payTypes);
+  return json({ types: rows && rows.filter((r) => r.enabled && r.supported).map((r) => r.id) });
+}
+
+/** POST /api/pay/deposit {amount_cents, pay_type, idempotency_key} → {redirectUrl} to the processor's hosted checkout. */
 export async function depositPOST(req: Request) {
   const r = await requirePlayer(req);
   if (r.error) return r.error;
@@ -175,9 +188,11 @@ export async function depositPOST(req: Request) {
   if (limited) return limited;
   const provider = paymentProvider();
   if (!provider) return json({ error: 'Deposits aren’t open yet.' }, 503);
-  const body = await readJson<{ amount_cents?: number; idempotency_key?: string }>(req);
+  const body = await readJson<{ amount_cents?: number; pay_type?: string; idempotency_key?: string }>(req);
   const amount = Number(body?.amount_cents);
   if (!Number.isInteger(amount)) return json({ error: 'Enter an amount.' }, 422);
+  const pay_type = choosePayType(await payTypes(provider.payTypes), body?.pay_type);
+  if ('error' in pay_type) return json({ error: pay_type.error }, 422);
   const profile = await loadProfile(r.user.id);
   if (!profile?.dob) return json({ error: 'Finish setting up your account first.', code: 'profile_required' }, 403);
 
@@ -197,7 +212,7 @@ export async function depositPOST(req: Request) {
   if (pay.provider_ref) return json({ error: 'That deposit was already started. Check your wallet history.' }, 409);
 
   const origin = new URL(req.url).origin;
-  const checkout = await provider.createCheckout({ paymentId: pay.id, amountCents: amount, userId: r.user.id, origin });
+  const checkout = await provider.createCheckout({ paymentId: pay.id, amountCents: amount, userId: r.user.id, origin, payType: pay_type.type });
   const { error: refErr } = await db().rpc('set_payment_ref', { p_payment: pay.id, p_ref: checkout.providerRef });
   if (refErr) return json({ error: refErr.message }, 500);
   return json({ redirectUrl: checkout.redirectUrl, paymentId: pay.id });
@@ -340,6 +355,7 @@ export async function paymentsView(emails: Map<string, string>) {
   const prof = new Map((profiles.data ?? []).map((p) => [p.id, p]));
   const wal = new Map((wallets.data ?? []).map((w) => [w.user_id, w]));
   return {
+    payTypes: await payTypes(paymentProvider()?.payTypes ?? []),
     sandbox: paymentProvider() === sandbox,
     provider: paymentProvider()?.name ?? null,
     withdrawalQueue: (queue.data ?? []).map((p) => {

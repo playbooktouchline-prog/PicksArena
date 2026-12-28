@@ -20,14 +20,13 @@ async function allUsers(): Promise<User[]> {
   return out;
 }
 
-/** Search by email fragment or exact user id. */
+/** Search by email fragment or exact user id. No search text lists the newest accounts. */
 export async function playerSearch(q: string) {
   const term = q.trim().toLowerCase();
-  if (term.length < 2) return { players: [] };
-  const users = await allUsers();
+  const users = (await allUsers()).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const hits = users
-    .filter((u) => u.id === term || (u.email ?? '').toLowerCase().includes(term))
-    .slice(0, 25);
+    .filter((u) => !term || u.id === term || (u.email ?? '').toLowerCase().includes(term))
+    .slice(0, 50);
   const ids = hits.map((u) => u.id);
   const [profiles, wallets] = await Promise.all([
     ids.length ? db().from('profiles').select('id, state, kyc_status, flags, self_exclusion_until').in('id', ids) : Promise.resolve({ data: [] }),
@@ -36,6 +35,7 @@ export async function playerSearch(q: string) {
   const prof = new Map((profiles.data ?? []).map((p) => [p.id, p]));
   const wal = new Map((wallets.data ?? []).map((w) => [w.user_id, w]));
   return {
+    total: users.length,
     players: hits.map((u) => ({
       id: u.id,
       email: u.email,

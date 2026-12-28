@@ -15,6 +15,7 @@ import { Login } from './pages/Login';
 import { SandboxCheckout } from './pages/SandboxCheckout';
 import { ResponsibleGaming } from './pages/ResponsibleGaming';
 import { ExclusionBanner, RealityCheck } from './components/RealityCheck';
+import { SupportChat } from './components/SupportChat';
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Home', icon: 'home', end: true },
@@ -165,6 +166,7 @@ export default function App() {
       </PullToRefresh>
       <TabBar />
       <RealityCheck />
+      <SupportChat />
       <DialogHost />
       {toast && (
         <div className="toast" role="status" key={toast}>
