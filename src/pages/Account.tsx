@@ -206,18 +206,6 @@ export function Account() {
         </section>
       )}
 
-      <section className="group">
-        <h2 className="group-title">House</h2>
-        <Link to="/admin" className="row-card">
-          <Icon name="shield" size={18} />
-          <div>
-            <strong>Admin dashboard</strong>
-            <p>Add games, post special picks and enter results.</p>
-          </div>
-          <Icon name="arrow" size={18} />
-        </Link>
-      </section>
-
       {!realMoney && (
       <section className="group">
         <h2 className="group-title">Danger zone</h2>
