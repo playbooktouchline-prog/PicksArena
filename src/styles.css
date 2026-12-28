@@ -2740,3 +2740,21 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
 .wallet-add .field { flex: 1; min-width: 0; }
 .wallet-add .field input { width: 100%; }
 .wallet-add .pill-btn { height: 44px; background: var(--volt); color: var(--on-volt); }
+
+/* Step-by-step sign-up (src/components/SignUp.tsx) */
+.auth .page-head h1:focus { outline: none; }
+.su-progress { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+.su-progress i { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-2); transition: background 0.25s; }
+.su-progress i.on { background: var(--volt); }
+.su-progress span { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.su-agree { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; font-size: 14px; line-height: 1.45; color: var(--ink-2); cursor: pointer; }
+.su-agree input { width: 22px; height: 22px; margin: 0; accent-color: var(--volt); }
+.su-line { display: grid; justify-items: center; }
+.su-line strong { font-size: 52px; line-height: 1; font-weight: 700; font-stretch: 75%; }
+.su-line span { font-size: 14px; color: var(--muted); }
+.su-welcome .eyebrow, .su-hint { text-align: center; }
+.su-calls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.su-calls button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 48px; border-radius: 12px; background: var(--surface-2); font-weight: 600; }
+.su-calls button.on { background: var(--volt); color: var(--on-volt); }
+.su-hint { min-height: 1.45em; font-size: 14px; color: var(--ink-2); }
+.su-points { display: grid; gap: 8px; margin: 0; padding: 14px 0 0 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }

@@ -92,6 +92,7 @@ function PlayerDetail({ id, notify, onBack }: { id: string; notify: (m: string) 
       <section className="adm-card pd-head">
         <div>
           <h2 className="pd-email">{d.user.email}</h2>
+          {d.user.legal_name && <p>{d.user.legal_name}</p>}
           <p className="muted small">
             Joined {dt(d.user.created_at)}, last sign-in {ago(d.user.last_sign_in_at)}
             {d.user.operator ? ', operator' : ''}

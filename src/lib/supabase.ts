@@ -86,8 +86,17 @@ export async function eligibleStates(): Promise<{ state: string; name: string; m
   const { data } = await supabase.from('jurisdictions').select('state, name, min_age').eq('enabled', true).order('name');
   return data ?? [];
 }
-export const saveProfile = (dob: string, state: string | null, country: string) =>
-  call<{ profile: Profile }>('/api/rm/profile', { method: 'POST', body: JSON.stringify({ dob, state, country }) });
+export interface SignUpDetails {
+  first_name: string;
+  last_name: string;
+  dob: string;
+  state: string | null;
+  country: string;
+  /** The player ticked the age and terms box. */
+  terms: boolean;
+}
+export const saveProfile = (details: SignUpDetails) =>
+  call<{ profile: Profile }>('/api/rm/profile', { method: 'POST', body: JSON.stringify(details) });
 
 /** All countries (for sign-up); real-money play is enabled per country by an operator. */
 export async function listCountries(): Promise<{ code: string; name: string; enabled: boolean; min_age: number }[]> {

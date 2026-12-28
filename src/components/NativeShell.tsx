@@ -21,7 +21,7 @@ export function useCollapsingTitle(pathname: string): string | null {
       if (!h1) return;
       const appbar = document.querySelector<HTMLElement>('.appbar');
       const top = appbar ? appbar.getBoundingClientRect().height : 56;
-      obs = new IntersectionObserver(([e]) => setTitle(e.isIntersecting ? null : h1.dataset.title || h1.textContent?.trim() || null), {
+      obs = new IntersectionObserver(([e]) => setTitle(e.isIntersecting || !h1.isConnected ? null : h1.dataset.title || h1.textContent?.trim() || null), {
         rootMargin: `-${Math.round(top)}px 0px 0px 0px`,
       });
       obs.observe(h1);

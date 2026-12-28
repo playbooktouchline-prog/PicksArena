@@ -321,7 +321,9 @@ Migration `…_venom_shield_and_countries.sql`.
 2. US play is still decided state by state through `jurisdictions`; other countries by the country row
    (`place_enabled(country, region)`). The age rule is the stricter of home and current location
    (`min_age_for_place`). Geofence decisions now say `country_not_eligible` or `state_not_eligible`.
-3. Sign-up asks for the country (pre-filled from the browser language); state only for the US.
+3. Sign-up is three steps (account, legal name and date of birth, place and agreement), then a welcome
+   screen. The country is pre-filled from the browser language; state only for the US. Legal name and the
+   agreement are stored in `app_metadata`, which players can't edit.
    `profiles.country` defaults to `US`. Currency stays USD for now.
 
 **Native look and feel.**
@@ -471,6 +473,7 @@ Never do this after launch. From launch on, corrections are new ledger transacti
 | `KYC_HASH_SALT` | Vercel | Salt for identity fingerprints (set once, never change) |
 | `IPINFO_TOKEN`, `GEO_REQUIRE_VPN_CHECK` | Vercel | VPN/proxy detection |
 | `GEO_DEV_LOCATION` | local only | Simulate a location, e.g. `US-NJ` |
+| `VITE_TERMS_URL` | Vercel | Link to your published terms, shown and recorded at sign-up. Unset = players agree to the game rules page |
 | `OPERATOR_EMAILS` | Vercel | Comma-separated emails that are operators once their account email is confirmed |
 | `THESPORTSDB_KEY` | Vercel (optional) | TheSportsDB premium key; without it the free key `123` is used (no in-game scores) |
 | `PAYMENTS_PROVIDER` | Vercel | `sandbox` (testing) or a real processor; unset = deposits/withdrawals closed |

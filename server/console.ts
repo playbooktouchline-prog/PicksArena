@@ -121,6 +121,7 @@ export async function playerDetail(id: string) {
     user: {
       id: u.user.id,
       email: u.user.email,
+      legal_name: [u.user.app_metadata?.legal_first_name, u.user.app_metadata?.legal_last_name].filter(Boolean).join(' ') || null,
       created_at: u.user.created_at,
       last_sign_in_at: u.user.last_sign_in_at,
       email_confirmed_at: u.user.email_confirmed_at,

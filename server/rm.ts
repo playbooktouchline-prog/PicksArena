@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ageOn, db, limitMessage, playerFrom, rateLimit, supabaseConfigured } from './supabase.js';
+import { ageOn, audit, db, limitMessage, playerFrom, rateLimit, supabaseConfigured } from './supabase.js';
 import { GEO_MESSAGES, checkLocation, deviceHash } from './geo.js';
 import { applyDecision, kycProvider, latestKyc } from './kyc.js';
 
@@ -64,13 +64,28 @@ export async function profileGET(req: Request) {
   return json({ profile: profile && { ...profile, flags: undefined } });
 }
 
-/** POST /api/rm/profile {dob: 'YYYY-MM-DD', state: 'NJ'} — completes sign-up. Age is checked here, not in the browser. */
+const NAME = /^[\p{L}\p{M}][\p{L}\p{M}'’. -]{0,59}$/u;
+
+/** Legal name and agreement a new player must send. Checked here, not just in the browser. */
+export function signupDetails(b: { first_name?: unknown; last_name?: unknown; terms?: unknown }): { first: string; last: string } | { error: string } {
+  const clean = (v: unknown) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') : '');
+  const first = clean(b.first_name);
+  const last = clean(b.last_name);
+  if (!NAME.test(first) || !NAME.test(last)) return { error: 'Enter your legal first and last name.' };
+  if (b.terms !== true) return { error: 'Confirm your age and agree to the terms to continue.' };
+  return { first, last };
+}
+
+/**
+ * POST /api/rm/profile {first_name, last_name, dob: 'YYYY-MM-DD', state: 'NJ', country, terms: true} — completes sign-up.
+ * Age is checked here, not in the browser. Name and agreement go in app_metadata, which players can't edit.
+ */
 export async function profilePOST(req: Request) {
   const r = await requirePlayer(req);
   if (r.error) return r.error;
   const limited = await rateLimit(`profile:${r.user.id}`, 10, 3600);
   if (limited) return limited;
-  let body: { dob?: string; state?: string; country?: string };
+  let body: { dob?: string; state?: string; country?: string; first_name?: string; last_name?: string; terms?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -86,14 +101,26 @@ export async function profilePOST(req: Request) {
   const age = ageOn(dob);
   if (age > 120) return json({ error: 'Check your date of birth.' }, 422);
 
+  const existing = await loadProfile(r.user.id);
+  const details = existing?.dob ? null : signupDetails(body);
+  if (details && 'error' in details) return json({ error: details.error }, 422);
+
   // Log where sign-up happened (doesn't block sign-up; playing is geofenced separately).
   const geo = await checkLocation(req, r.user.id, 'signup');
   const min = await minAge(country, state, geo.country, geo.region);
   if (age < min) return json({ error: `You must be ${min} or older to play.` }, 403);
 
-  const existing = await loadProfile(r.user.id);
   if (existing?.dob && existing.dob !== dob)
     return json({ error: 'Your date of birth is already on file. Contact support to correct it.' }, 409);
+  if (details) {
+    // Before the profile, so a finished profile always has a name and agreement behind it.
+    const terms = { terms_version: process.env.VITE_TERMS_URL || 'game-rules', terms_accepted_at: new Date().toISOString() };
+    const { error: me } = await db().auth.admin.updateUserById(r.user.id, {
+      app_metadata: { legal_first_name: details.first, legal_last_name: details.last, ...terms },
+    });
+    if (me) return json({ error: 'Couldn’t save your details. Try again.' }, 500);
+    await audit(`player:${r.user.id}`, 'terms_accepted', r.user.id, terms);
+  }
   const { error } = await db().from('profiles').upsert({ id: r.user.id, dob, state, country });
   if (error) return json({ error: error.message }, 500);
   await recordDevice(req, r.user.id);
