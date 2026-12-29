@@ -18,7 +18,7 @@
     <!-- Loading screen: plain HTML and CSS so it shows before the app's code arrives. src/main.tsx removes it. -->
     <style>
       body { background: #03110a; }
-      #splash { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 18px; background: linear-gradient(rgb(3 17 10 / 0.35), rgb(3 17 10 / 0.8)), url('/loading.jpg') 77% 50% / cover no-repeat #03110a; transition: opacity 0.3s; }
+      #splash { position: fixed; inset: 0; z-index: 200; display: grid; place-content: start center; justify-items: center; gap: 18px; padding-top: 22vh; background: linear-gradient(rgb(3 17 10 / 0.7), rgb(3 17 10 / 0.2) 55%, rgb(3 17 10 / 0.55)), url('/loading.jpg') 50% 52% / cover no-repeat #03110a; transition: opacity 0.3s; }
       #splash.done { opacity: 0; pointer-events: none; }
       #splash strong { color: #f1faf4; font: 700 30px/1 'Archivo Variable', system-ui, sans-serif; }
       #splash i { width: 120px; height: 4px; border-radius: 2px; overflow: hidden; background: rgb(241 250 244 / 0.25); }
