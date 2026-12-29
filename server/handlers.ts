@@ -84,7 +84,11 @@ export async function adminGET(req: Request): Promise<Response> {
     if (supabaseConfigured() && view === 'support') return json({ threads: await supportThreads(emailOf) });
     if (supabaseConfigured() && view === 'supportThread') return json(await supportThread(new URL(req.url).searchParams.get('id') ?? ''));
     if (supabaseConfigured() && view === 'testimonials') return json({ testimonials: await listTestimonials(true) });
-    if (supabaseConfigured() && view === 'operators') return json({ operators: await listOperators() });
+    if (supabaseConfigured() && view === 'operators') {
+      const operators = await listOperators();
+      const me = await operatorEmail(req);
+      return json({ operators, canManage: operators.some((o) => o.via === 'superadmin' && o.email === me) });
+    }
     if (supabaseConfigured()) return json({ data: await loadSlate('operator'), storage: 'supabase' });
     return json({ data: await loadData(), storage: storageMode() });
   } catch (e) {

@@ -277,7 +277,8 @@ Migration `…_operator_console.sql`, server `server/console.ts`, UI `src/pages/
    webhook be refused (it then shows in reconciliation).
 5. **Operator management**: Operators card (Compliance tab) grants/revokes `app_metadata.role`.
    Bootstrap: put your email in `OPERATOR_EMAILS` in Vercel — any **confirmed** account with a listed
-   email is an operator. You can't revoke yourself; emails in `OPERATOR_EMAILS` are removed there.
+   email is an operator. Only the super admin (`app_metadata.role` = `superadmin`, set in the
+   database) can add or remove operators. Role `removed` blocks access even for a listed email.
    Note: `user_metadata` is editable by players, so roles live only in `app_metadata`.
 
 **Found in phase 6 testing:**

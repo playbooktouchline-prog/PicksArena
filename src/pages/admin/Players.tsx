@@ -441,11 +441,14 @@ export function PlayersTab({ notify, initial }: { notify: (m: string) => void; i
 
 export function OperatorsCard({ notify }: { notify: (m: string) => void }) {
   const [ops, setOps] = useState<{ id: string; email: string; via: string; last_sign_in_at: string | null }[] | null>(null);
+  const [canManage, setCanManage] = useState(false);
   const [email, setEmail] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(async () => {
     try {
-      setOps((await adminView<{ operators: typeof ops }>(await cred(), { view: 'operators' })).operators);
+      const r = await adminView<{ operators: typeof ops; canManage: boolean }>(await cred(), { view: 'operators' });
+      setOps(r.operators);
+      setCanManage(r.canManage);
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -457,7 +460,7 @@ export function OperatorsCard({ notify }: { notify: (m: string) => void }) {
     setErr(null);
     try {
       await adminAction(await cred(), { action: 'setOperator', email: target, grant });
-      notify(grant ? 'Operator access granted' : 'Operator access removed');
+      notify(grant ? 'Admin added' : 'Admin removed');
       setEmail('');
       await load();
     } catch (e) {
@@ -467,10 +470,10 @@ export function OperatorsCard({ notify }: { notify: (m: string) => void }) {
   return (
     <section className="adm-card">
       <header className="adm-card-head">
-        <h2>Operators</h2>
+        <h2>Admins</h2>
         <span className="muted">{ops?.length ?? 0}</span>
       </header>
-      <p className="muted small">People who can open this dashboard. Granting and removing access is recorded in the audit log.</p>
+      <p className="muted small">People who can open this dashboard. {canManage ? 'Adding and removing admins is recorded in the activity log.' : 'Only the super admin can add or remove admins.'}</p>
       {err && <p className="ticket-error">{err}</p>}
       <ul className="adm-rows">
         {(ops ?? []).map((o) => (
@@ -478,12 +481,12 @@ export function OperatorsCard({ notify }: { notify: (m: string) => void }) {
             <div className="adm-row-main">
               <strong>{o.email}</strong>
               <span className="muted small">
-                {o.via === 'console' ? 'Granted here' : 'Listed in OPERATOR_EMAILS'}, last sign-in {ago(o.last_sign_in_at)}
+                {o.via === 'superadmin' ? 'Super admin' : o.via === 'console' ? 'Admin' : 'Admin, listed in OPERATOR_EMAILS in Vercel'}, last sign-in {ago(o.last_sign_in_at)}
               </span>
             </div>
-            {o.via === 'console' && (
+            {canManage && o.via !== 'superadmin' && (
               <div className="adm-row-actions">
-                <button type="button" className="ghost-sm" onClick={async () => (await askConfirm({ title: `Remove operator access for ${o.email}?`, confirmLabel: 'Remove', destructive: true })) && set(o.email, false)}>
+                <button type="button" className="ghost-sm" onClick={async () => (await askConfirm({ title: `Remove admin access for ${o.email}?`, confirmLabel: 'Remove', destructive: true })) && set(o.email, false)}>
                   Remove
                 </button>
               </div>
@@ -491,18 +494,20 @@ export function OperatorsCard({ notify }: { notify: (m: string) => void }) {
           </li>
         ))}
       </ul>
-      <form
-        className="pd-search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          set(email, true);
-        }}
-      >
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email of an existing account" aria-label="Grant operator access to" required />
-        <button type="submit" className="pill-btn sm">
-          Grant access
-        </button>
-      </form>
+      {canManage && (
+        <form
+          className="pd-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            set(email, true);
+          }}
+        >
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email of an existing account" aria-label="Email of the new admin" required />
+          <button type="submit" className="pill-btn sm">
+            Make admin
+          </button>
+        </form>
+      )}
     </section>
   );
 }

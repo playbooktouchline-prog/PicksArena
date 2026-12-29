@@ -55,10 +55,18 @@ export function bootstrapOperatorEmails(): string[] {
     .filter(Boolean);
 }
 
-/** Operator = app_metadata.role 'operator' (set by the console) or a confirmed email listed in OPERATOR_EMAILS. */
+/** Super admin: everything an operator can do, plus choosing who the operators are. Only set in the database. */
+export function isSuperAdmin(u: User | null | undefined): boolean {
+  return u?.app_metadata?.role === 'superadmin';
+}
+
+/**
+ * Operator = app_metadata.role 'operator' (set by a super admin) or a confirmed email listed in OPERATOR_EMAILS.
+ * Role 'removed' always means no access, even for a listed email.
+ */
 export function isOperatorUser(u: User | null | undefined): boolean {
-  if (!u) return false;
-  if (u.app_metadata?.role === 'operator') return true;
+  if (!u || u.app_metadata?.role === 'removed') return false;
+  if (u.app_metadata?.role === 'operator' || isSuperAdmin(u)) return true;
   return !!u.email && !!u.email_confirmed_at && bootstrapOperatorEmails().includes(u.email.toLowerCase());
 }
 
@@ -166,16 +174,17 @@ export async function addNote(userId: string, note: string, by: string) {
   await audit(by, 'operator.note', userId, { note: text });
 }
 
-/** Grants or revokes operator access. Operators can't revoke themselves (avoids locking the house out). */
+/** Grants or revokes operator access. Only a super admin may, and a super admin's own access only changes in the database. */
 export async function setOperator(email: string, grant: boolean, by: string, byEmail: string) {
-  const target = (await allUsers()).find((u) => (u.email ?? '').toLowerCase() === email.trim().toLowerCase());
+  const users = await allUsers();
+  const find = (e: string) => users.find((u) => (u.email ?? '').toLowerCase() === e.trim().toLowerCase());
+  if (!isSuperAdmin(find(byEmail))) throw new ConsoleError('Only the super admin can add or remove admins.');
+  const target = find(email);
   if (!target) throw new ConsoleError('No account with that email. They need to sign up first.');
-  if (!grant && target.email?.toLowerCase() === byEmail.toLowerCase()) throw new ConsoleError('You can’t remove your own operator access.');
-  if (!grant && bootstrapOperatorEmails().includes((target.email ?? '').toLowerCase()))
-    throw new ConsoleError('This operator is listed in OPERATOR_EMAILS in Vercel. Remove them there.');
-  const meta = { ...(target.app_metadata ?? {}) } as Record<string, unknown>;
-  if (grant) meta.role = 'operator';
-  else delete meta.role;
+  if (isSuperAdmin(target)) throw new ConsoleError('That account is the super admin. It can’t be changed here.');
+  if (!grant && !isOperatorUser(target)) throw new ConsoleError('That account isn’t an admin.');
+  // Supabase merges app_metadata, so leaving the role out would keep it: always write one.
+  const meta = { ...(target.app_metadata ?? {}), role: grant ? 'operator' : 'removed' };
   const { error } = await db().auth.admin.updateUserById(target.id, { app_metadata: meta });
   if (error) throw new ConsoleError(error.message);
   await audit(by, grant ? 'operator.granted' : 'operator.revoked', target.id, { email: target.email });
@@ -185,7 +194,7 @@ export async function listOperators() {
   return (await allUsers()).filter(isOperatorUser).map((u) => ({
     id: u.id,
     email: u.email,
-    via: u.app_metadata?.role === 'operator' ? 'console' : 'OPERATOR_EMAILS',
+    via: isSuperAdmin(u) ? 'superadmin' : u.app_metadata?.role === 'operator' ? 'console' : 'OPERATOR_EMAILS',
     last_sign_in_at: u.last_sign_in_at,
   }));
 }
