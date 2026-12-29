@@ -19,27 +19,33 @@ interface Card {
   foot: ReactNode;
 }
 
+const LESS_MORE = (
+  <>
+    <span>
+      <Icon name="down" size={16} strokeWidth={2.5} /> Less
+    </span>
+    <span>
+      <Icon name="up" size={16} strokeWidth={2.5} /> More
+    </span>
+  </>
+);
+
+/** A sample player card. Always marked Example: the numbers are not live lines. */
+const player = (id: string, name: string, sport: 'NFL' | 'NBA', match: string, line: string, stat: string): Card => ({
+  id,
+  art: `/home/card-${id}.webp`,
+  to: `/board?sport=${sport}`,
+  label: `Example pick: ${name}, ${line} ${stat.toLowerCase()}. See ${sport === 'NFL' ? 'football' : 'basketball'} picks`,
+  match: [match, 'Example'],
+  title: line,
+  big: true,
+  sub: stat,
+  foot: LESS_MORE,
+});
+
 const CARDS: Card[] = [
-  {
-    id: 'jersey',
-    art: '/home/card-jersey.webp',
-    to: '/board?sport=NFL',
-    label: 'Example pick: Ja’Marr Chase, 92.5 receiving yards. See football picks',
-    match: ['CIN vs BAL', 'Example'],
-    title: '92.5',
-    big: true,
-    sub: 'Receiving Yards',
-    foot: (
-      <>
-        <span>
-          <Icon name="down" size={16} strokeWidth={2.5} /> Less
-        </span>
-        <span>
-          <Icon name="up" size={16} strokeWidth={2.5} /> More
-        </span>
-      </>
-    ),
-  },
+  player('jersey', 'Ja’Marr Chase', 'NFL', 'CIN vs BAL', '92.5', 'Receiving Yards'),
+  player('edwards', 'Anthony Edwards', 'NBA', 'MIN vs DEN', '29.5', 'Points'),
   {
     id: 'helmets',
     art: '/home/card-helmets.webp',
@@ -49,6 +55,27 @@ const CARDS: Card[] = [
     title: 'Football Picks',
     sub: 'Yards, catches, touchdowns',
     foot: <span>Pick Now</span>,
+  },
+  player('doncic', 'Luka Dončić', 'NBA', 'LAL vs DAL', '28.5', 'Points'),
+  player('williams', 'Caleb Williams', 'NFL', 'CHI vs SF', '212.5', 'Passing Yards'),
+  {
+    id: 'hoops',
+    art: '/home/card-hoops.webp',
+    to: '/board?sport=NBA',
+    label: 'Basketball picks: points, rebounds and assists',
+    match: ['OKC vs NYK', 'Example'],
+    title: 'Basketball Picks',
+    sub: 'Points, rebounds, assists',
+    foot: <span>Pick Now</span>,
+  },
+  {
+    id: 'mccaffrey',
+    art: '/home/card-mccaffrey.webp',
+    to: '/how-to-play',
+    label: 'How to play: pick 2 to 6 players and call More or Less',
+    title: 'Pick 2 to 6 Players',
+    sub: 'Call More or Less on each',
+    foot: <span>How to Play</span>,
   },
   {
     id: 'record',
@@ -60,6 +87,9 @@ const CARDS: Card[] = [
     foot: <span>Pick Now</span>,
   },
 ];
+
+/** Where a card sits, counted from the front. The one before the front was just thrown to the back. */
+const slot = (at: number, n: number) => (at === 0 ? 'front' : at === 1 ? 'right' : at === n - 1 ? 'left' : 'back');
 
 /** Homepage hero: a deck of cards that shuffles itself, front card to the back. */
 export function HeroDeck() {
@@ -90,9 +120,9 @@ export function HeroDeck() {
         {CARDS.map((c, i) => {
           const at = (((i - front) % n) + n) % n;
           return (
-            <div key={c.id} className="dk-slot" data-slot={['front', 'right', 'left'][at]} aria-hidden={at !== 0} onClick={at === 0 ? undefined : () => setFront(i)}>
+            <div key={c.id} className="dk-slot" data-slot={slot(at, n)} aria-hidden={at !== 0} onClick={at === 0 ? undefined : () => setFront(i)}>
               <Link to={c.to} className="dk-card" aria-label={c.label} {...(at === 0 ? {} : { inert: '' })}>
-                <span className="dk-art" style={{ backgroundImage: `url(${c.art})` }} />
+                <span className="dk-art" style={at < 3 || at === n - 1 ? { backgroundImage: `url(${c.art})` } : undefined} />
                 {c.match && (
                   <span className="dk-match">
                     <span>{c.match[0]}</span>
