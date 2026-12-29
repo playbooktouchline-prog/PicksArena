@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ageOn, audit, db, limitMessage, playerFrom, rateLimit, supabaseConfigured } from './supabase.js';
+import { isOperatorUser } from './console.js';
 import { GEO_MESSAGES, checkLocation, deviceHash } from './geo.js';
 import { applyDecision, kycProvider, latestKyc } from './kyc.js';
 
@@ -61,7 +62,7 @@ export async function profileGET(req: Request) {
   const r = await requirePlayer(req);
   if (r.error) return r.error;
   const profile = await loadProfile(r.user.id);
-  return json({ profile: profile && { ...profile, flags: undefined } });
+  return json({ profile: profile && { ...profile, flags: undefined }, admin: isOperatorUser(r.user) });
 }
 
 const NAME = /^[\p{L}\p{M}][\p{L}\p{M}'’. -]{0,59}$/u;

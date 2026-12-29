@@ -9,9 +9,9 @@ import { SignUp } from '../components/SignUp';
 type Mode = 'signin' | 'signup' | 'reset';
 
 export function Login() {
-  const { session, profile, accountLoaded, refreshAccount, signOut, realMoney } = useStore();
+  const { session, profile, admin, accountLoaded, refreshAccount, signOut, realMoney } = useStore();
   const [params] = useSearchParams();
-  const next = params.get('next')?.startsWith('/') ? params.get('next')! : '/board';
+  const next = params.get('next')?.startsWith('/') ? params.get('next')! : admin ? '/admin' : '/board';
   const navigate = useNavigate();
   const { key } = useLocation();
   const wantsSignUp = params.get('mode') === 'signup';
@@ -29,13 +29,13 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const justSignedIn = useRef(false);
-  // After a successful sign-in, go where the player was heading (setup comes first if it's unfinished).
+  // After a successful sign-in, go where the person was heading. Players finish setup first; admins don't need it.
   useEffect(() => {
-    if (justSignedIn.current && session && profile?.dob) {
+    if (justSignedIn.current && session && (profile?.dob || admin)) {
       justSignedIn.current = false;
       navigate(next, { replace: true });
     }
-  }, [session, profile, next, navigate]);
+  }, [session, profile, admin, next, navigate]);
 
   if (!realMoney)
     return (
@@ -71,7 +71,7 @@ export function Login() {
     }
   };
 
-  if (!accountLoaded)
+  if (!accountLoaded || (session && busy))
     return (
       <div className="page narrow auth">
         <p className="muted">Loading your account…</p>
@@ -81,7 +81,7 @@ export function Login() {
   if (session && params.get('mode') === 'password') return <NewPassword email={session.email ?? ''} onDone={() => navigate(next, { replace: true })} />;
 
   // New player, or signed in without finishing sign-up (e.g. after confirming email).
-  if (signingUp || (session ? !profile?.dob : mode === 'signup'))
+  if (signingUp || (session ? !profile?.dob && !admin : mode === 'signup'))
     return (
       <SignUp
         next={next}

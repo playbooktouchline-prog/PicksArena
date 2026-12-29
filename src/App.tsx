@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { DialogHost } from './components/NativeDialog';
 import { PullToRefresh, useCollapsingTitle, useTabNavigate } from './components/NativeShell';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -136,8 +136,8 @@ function TabBar() {
 }
 
 export default function App() {
-  const { toast, refreshAll } = useStore();
-  const { pathname } = useLocation();
+  const { toast, refreshAll, admin, accountLoaded } = useStore();
+  const { pathname, search } = useLocation();
   const title = useCollapsingTitle(pathname);
   const navigate = useNavigate();
 
@@ -146,6 +146,14 @@ export default function App() {
     if (emailLink === 'expired') navigate('/login?mode=expired', { replace: true });
     else if (emailLink) navigate(`/login?mode=password${emailLink === 'invite' ? '&next=/admin' : ''}`, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only when the app opens
+
+  // Admins who open the site land on the dashboard. Once only, so they can still look around as a player.
+  const landed = useRef(false);
+  useEffect(() => {
+    if (!accountLoaded || landed.current) return;
+    landed.current = true;
+    if (admin && !search && (pathname === '/' || pathname === '/board')) navigate('/admin', { replace: true });
+  }, [accountLoaded, admin, pathname, search, navigate]);
 
   useEffect(() => {
     window.scrollTo(0, 0);

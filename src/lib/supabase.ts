@@ -82,7 +82,7 @@ export interface Profile {
   self_exclusion_until: string | null;
 }
 
-export const getProfile = () => call<{ profile: Profile | null }>('/api/rm/profile');
+export const getProfile = () => call<{ profile: Profile | null; admin?: boolean }>('/api/rm/profile');
 
 export type KycStatus = 'none' | 'pending' | 'review' | 'approved' | 'rejected';
 export const getKyc = () => call<{ available: boolean; status: KycStatus; reason: string | null }>('/api/rm/kyc');

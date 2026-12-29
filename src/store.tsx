@@ -87,6 +87,8 @@ interface Store {
   /** Real-money profile (DOB/state). null until the player completes sign-up. */
   profile: Profile | null;
   accountLoaded: boolean;
+  /** The signed-in account can open the admin dashboard. Only for choosing where to go: the server checks access. */
+  admin: boolean;
   wallet: Wallet | null;
   refreshAccount: () => Promise<void>;
   /** Reload the board and (in real-money mode) the account — used by pull-to-refresh. */
@@ -117,6 +119,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [accountLoaded, setAccountLoaded] = useState(!REAL_MONEY);
+  const [admin, setAdmin] = useState(false);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [rmEntries, setRmEntries] = useState<Entry[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -135,6 +138,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
     if (!s) {
       setProfile(null);
+      setAdmin(false);
       setWallet(null);
       setRmEntries([]);
       setAccountLoaded(true);
@@ -143,6 +147,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const [p, w, e] = await Promise.all([getProfile(), fetchWallet(), fetchEntries()]);
       setProfile(p.profile);
+      setAdmin(!!p.admin);
       setWallet(w);
       setRmEntries(e);
     } catch {
@@ -431,6 +436,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     session,
     profile,
     accountLoaded,
+    admin,
     wallet,
     refreshAccount,
     refreshAll: async () => {
