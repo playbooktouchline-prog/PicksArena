@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { DialogHost } from './components/NativeDialog';
 import { PullToRefresh, useCollapsingTitle, useTabNavigate } from './components/NativeShell';
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from './store';
 import { money } from './lib/format';
 import { Icon, type IconName } from './components/Icon';
@@ -16,6 +16,7 @@ import { SandboxCheckout } from './pages/SandboxCheckout';
 import { ResponsibleGaming } from './pages/ResponsibleGaming';
 import { ExclusionBanner, RealityCheck } from './components/RealityCheck';
 import { SupportChat } from './components/SupportChat';
+import { emailLink } from './lib/supabase';
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Home', icon: 'home', end: true },
@@ -138,6 +139,13 @@ export default function App() {
   const { toast, refreshAll } = useStore();
   const { pathname } = useLocation();
   const title = useCollapsingTitle(pathname);
+  const navigate = useNavigate();
+
+  // Invitation and password reset emails can open any page; they always finish on the sign-in page.
+  useEffect(() => {
+    if (emailLink === 'expired') navigate('/login?mode=expired', { replace: true });
+    else if (emailLink) navigate(`/login?mode=password${emailLink === 'invite' ? '&next=/admin' : ''}`, { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- only when the app opens
 
   useEffect(() => {
     window.scrollTo(0, 0);

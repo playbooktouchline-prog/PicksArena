@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useStore } from '../store';
 import { supabase } from '../lib/supabase';
 import { Icon } from '../components/Icon';
+import { NewPassword } from '../components/NewPassword';
 import { SignUp } from '../components/SignUp';
 
 type Mode = 'signin' | 'signup' | 'reset';
@@ -77,6 +78,8 @@ export function Login() {
       </div>
     );
 
+  if (session && params.get('mode') === 'password') return <NewPassword email={session.email ?? ''} onDone={() => navigate(next, { replace: true })} />;
+
   // New player, or signed in without finishing sign-up (e.g. after confirming email).
   if (signingUp || (session ? !profile?.dob : mode === 'signup'))
     return (
@@ -138,6 +141,9 @@ export function Login() {
             <span>Password</span>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
           </label>
+        )}
+        {!info && !error && /^(expired|password)$/.test(params.get('mode') ?? '') && (
+          <p className="adm-banner">That email link has expired or was already used. Use “Forgot your password?” to get a new one.</p>
         )}
         {info && <p className="adm-banner">{info}</p>}
         {error && <p className="ticket-error" role="alert">{error}</p>}

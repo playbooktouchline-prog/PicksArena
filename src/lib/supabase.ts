@@ -12,6 +12,10 @@ export const REAL_MONEY = !!(URL && KEY);
 /** Sports offered: real money is NBA and NFL only. */
 export const PLAY_SPORTS = REAL_MONEY ? SPORTS.filter((s) => s.id === 'NBA' || s.id === 'NFL') : SPORTS;
 
+/** What the email link that opened the app was for. Read before createClient, which clears it from the address. */
+const hash = typeof location === 'undefined' ? '' : location.hash;
+export const emailLink = /[#&]error(_code)?=/.test(hash) ? 'expired' : ((/[#&]type=(invite|recovery)\b/.exec(hash)?.[1] ?? null) as 'invite' | 'recovery' | null);
+
 export const supabase: SupabaseClient | null = REAL_MONEY
   ? createClient(URL!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
   : null;
