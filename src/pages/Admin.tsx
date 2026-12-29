@@ -11,6 +11,7 @@ import { PAY_TYPES } from '../shared/community';
 import { OperatorsCard, PlayersTab } from './admin/Players';
 import { LineupsTab } from './admin/Lineups';
 import { SupportTab, useSupportThreads } from './admin/Support';
+import { DepositAlert, DepositQueue, useDepositAlert, waitLevel } from './admin/Deposits';
 import { TestimonialsTab } from './admin/Testimonials';
 
 /** In real-money mode the dashboard authenticates with the signed-in operator's session, checked server-side. */
@@ -271,7 +272,7 @@ const FAIL_REASONS = [
   ['other', 'Other (explain in the note)'],
 ] as const;
 
-function ReasonPicker({ reasons, onPick, label, busy }: { reasons: readonly (readonly [string, string])[]; onPick: (reason: string) => void; label: string; busy: boolean }) {
+export function ReasonPicker({ reasons, onPick, label, busy }: { reasons: readonly (readonly [string, string])[]; onPick: (reason: string) => void; label: string; busy: boolean }) {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState<string>(reasons[0][0]);
   const [note, setNote] = useState('');
@@ -315,7 +316,9 @@ const ISSUE_LABEL: Record<string, string> = {
   ledger_missing: 'Completed payment with no ledger transaction',
 };
 
-function PaymentsTab({ notify }: { notify: (m: string) => void }) {
+const STATUS_TEXT: Record<string, string> = { confirming: 'waiting for confirmation', rejected: 'rejected', created: 'not paid yet' };
+
+function PaymentsTab({ notify, refreshKey, onChange }: { notify: (m: string) => void; refreshKey: string; onChange: () => void }) {
   const [d, setD] = useState<PaymentsData | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -328,9 +331,10 @@ function PaymentsTab({ notify }: { notify: (m: string) => void }) {
       setErr((e as Error).message);
     }
   }, []);
+  // refreshKey changes when a deposit arrives or another admin handles one.
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, refreshKey]);
 
   const act = async (body: Record<string, unknown>) => {
     setBusy(true);
@@ -339,9 +343,12 @@ function PaymentsTab({ notify }: { notify: (m: string) => void }) {
       const r = await adminPaymentsPost((await operatorToken()) ?? '', body);
       setD(r.payments);
       notify(r.note);
+      onChange();
       return true;
     } catch (e) {
       setErr((e as Error).message);
+      notify((e as Error).message); // the banner may be scrolled out of view
+      load();
       return false;
     } finally {
       setBusy(false);
@@ -354,7 +361,9 @@ function PaymentsTab({ notify }: { notify: (m: string) => void }) {
     <div className="adm-stack">
       {!d.provider && <p className="adm-banner">No payment processor is connected, so deposits and withdrawals are closed. Set PAYMENTS_PROVIDER in Vercel.</p>}
       {d.sandbox && <p className="adm-banner">Sandbox processor: test payments only. No real money moves. Turn this off before launch.</p>}
-      {err && <p className="ticket-error">{err}</p>}
+      {err && <p className="ticket-error" role="alert">{err}</p>}
+
+      <DepositQueue d={d} busy={busy} act={act} />
 
       {d.payTypes && (
         <section className="adm-card">
@@ -427,10 +436,10 @@ function PaymentsTab({ notify }: { notify: (m: string) => void }) {
       {(d.pendingDeposits?.length ?? 0) > 0 && (
         <section className="adm-card">
           <header className="adm-card-head">
-            <h2>Pending deposits</h2>
+            <h2>Checkouts not paid yet</h2>
             <span className="muted">{d.pendingDeposits.length}</span>
           </header>
-          <p className="muted small">Checkouts that haven’t been confirmed. Only mark one failed once the processor confirms no money was taken; a later success would then be refused and show up in reconciliation.</p>
+          <p className="muted small">Players who opened the payment page but whose payment hasn’t come through. Only mark one failed once the processor confirms no money was taken; a later success would then be refused and show up in reconciliation.</p>
           <ul className="adm-rows">
             {d.pendingDeposits.map((p) => (
               <li key={p.id} className="adm-row">
@@ -510,7 +519,7 @@ function PaymentsTab({ notify }: { notify: (m: string) => void }) {
                     <strong>
                       {p.direction === 'deposit' ? 'Deposit' : 'Withdrawal'} {usd(p.amount_cents)}
                     </strong>
-                    <span className={`pay-status s-${p.status}`}>{p.status}</span>
+                    <span className={`pay-status s-${p.status}`}>{STATUS_TEXT[p.status] ?? p.status}</span>
                   </span>
                   <span className="muted small">
                     {p.email}, {new Date(p.created_at).toLocaleString()}
@@ -1470,6 +1479,7 @@ export function Admin() {
   const tab = ([...['overview', 'games', 'picks', 'lineups'], ...(REAL_MONEY ? ['players', 'payments', 'support', 'testimonials', 'compliance', 'audit'] : [])].includes(params.get('tab') ?? '') ? params.get('tab') : 'overview') as Tab;
   const gameFilter = params.get('game');
   const support = useSupportThreads(REAL_MONEY && !!pass);
+  const deposits = useDepositAlert(REAL_MONEY && !!pass);
 
   const go = useCallback(
     (t: Tab, gameId?: string) => {
@@ -1638,7 +1648,7 @@ export function Admin() {
         {(['overview', ...(REAL_MONEY ? ['players'] : []), 'games', 'picks', 'lineups', ...(REAL_MONEY ? ['payments', 'support', 'testimonials', 'compliance', 'audit'] : [])] as Tab[]).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => go(t)}>
             {t === 'overview' ? 'Overview' : t === 'players' ? 'Players' : t === 'games' ? 'Games' : t === 'picks' ? 'Picks' : t === 'lineups' ? 'Lineups' : t === 'payments' ? 'Payments' : t === 'support' ? 'Support' : t === 'testimonials' ? 'Testimonials' : t === 'compliance' ? 'Compliance' : 'Activity log'}
-            <span className="cnt">{t === 'games' ? data.games.length : t === 'picks' ? data.picks.length : t === 'lineups' ? data.lineups?.length ?? 0 : t === 'support' ? support.threads?.filter((x) => x.operator_unread).length || '' : ''}</span>
+            <span className={`cnt ${t === 'payments' && deposits.count ? `due ${waitLevel(deposits.oldest)}` : ''}`}>{t === 'payments' ? deposits.count || '' : t === 'games' ? data.games.length : t === 'picks' ? data.picks.length : t === 'lineups' ? data.lineups?.length ?? 0 : t === 'support' ? support.threads?.filter((x) => x.operator_unread).length || '' : ''}</span>
           </button>
         ))}
       </div>
@@ -1652,6 +1662,8 @@ export function Admin() {
         </p>
       )}
 
+      {tab !== 'payments' && <DepositAlert {...deposits} open={() => go('payments')} />}
+
       {storage === 'supabase' && (
         <p className="adm-banner">Real money: games and lines are live in the database. Posting a final stat settles players’ entries and pays out from the ledger. Results can’t be changed once posted.</p>
       )}
@@ -1662,7 +1674,7 @@ export function Admin() {
         </div>
       )}
       {tab === 'compliance' && REAL_MONEY && <ComplianceTab notify={notify} />}
-      {tab === 'payments' && REAL_MONEY && <PaymentsTab notify={notify} />}
+      {tab === 'payments' && REAL_MONEY && <PaymentsTab notify={notify} refreshKey={`${deposits.count}:${deposits.oldest}`} onChange={deposits.load} />}
       {tab === 'audit' && REAL_MONEY && <AuditTab />}
       {tab === 'players' && REAL_MONEY && <PlayersTab notify={notify} initial={params.get('player')} />}
       {tab === 'support' && REAL_MONEY && <SupportTab {...support} openPlayer={(id) => setParams({ tab: 'players', player: id })} />}

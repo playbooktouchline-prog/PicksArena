@@ -182,9 +182,15 @@ and the operator **Payments** tab.
    (append-only log of every verified webhook; unique `(provider, event_id)` = exactly-once),
    `provider_settlements` (the processor's settlement report, for reconciliation).
 2. **Deposit flow:** `start_deposit` (location, age, self-exclusion, hold and $10–$40,000 checks) →
-   processor hosted checkout → **signed webhook** → `process_payment_event` credits the ledger
+   processor hosted checkout → **signed webhook** → `process_payment_event` accepts it
    only if the payment exists, is still `created`, and the reported amount equals the amount we
    created. The browser redirect back never credits anything; the wallet polls until the webhook lands.
+   **Admin confirmation** (`…000012_admin_confirmed_deposits.sql`): an accepted payment waits as `confirming` and the
+   player sees "Processing... Balance will appear shortly". An operator confirms it in **Payments** and only then does
+   `review_deposit` credit the ledger, in one transaction with the row locked, so two admins can't credit it twice.
+   Nobody can confirm their own deposit. Rejecting needs a reason and puts it under "Refunds to send"; the refund itself
+   is made in the processor's dashboard. Every dashboard tab shows an alert while deposits wait: amber from 15 minutes,
+   red and "Urgent" from an hour, longest wait first.
 3. **Withdrawal flow:** `request_withdrawal` needs location + KYC approved + a method the player has
    successfully deposited with (closed loop); cash moves to `user_withdrawal_hold` → operator
    reviews with full context → approve triggers the payout → `payout.paid` webhook moves hold →

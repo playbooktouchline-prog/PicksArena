@@ -2907,3 +2907,23 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
   .dk-match { padding: 5px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .dk-slot { transition: none; animation: none !important; } }
+
+/* ---------- deposits waiting for confirmation ---------- */
+.dep-wait { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 14px; border-radius: 12px; border: 1px solid #f5b942; background: rgb(245 185 66 / 0.1); }
+.dep-wait > div { display: grid; gap: 3px; min-width: 0; }
+.dep-spin { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgb(245 185 66 / 0.3); border-top-color: #f5b942; animation: dep-spin 0.9s linear infinite; }
+@keyframes dep-spin { to { transform: rotate(360deg); } }
+.pay-status.s-confirming { background: rgb(245 185 66 / 0.16); color: #f5b942; }
+.dep-alert { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); }
+.dep-alert > div { display: grid; gap: 2px; }
+.dep-alert.soon, .dep-q li.soon { border-color: #f5b942; background: rgb(245 185 66 / 0.1); }
+.dep-alert.urgent, .dep-q li.urgent { border-color: var(--miss); background: color-mix(in srgb, var(--miss) 14%, transparent); }
+.dep-q { display: grid; gap: 10px; }
+.dep-q li { padding: 12px; border: 1px solid var(--line-strong); border-radius: 12px; }
+.dep-q li:first-child { padding-top: 12px; border-top-width: 1px; border-top-style: solid; }
+.dep-time { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); white-space: nowrap; }
+.dep-time.soon { background: #f5b942; color: #2b1c00; }
+.dep-time.urgent { background: var(--miss); color: #2a0503; }
+.adm-tabs .cnt.due { padding: 1px 7px; border-radius: 999px; background: #f5b942; color: #2b1c00; font-weight: 700; }
+.adm-tabs .cnt.due.urgent { background: var(--miss); color: #2a0503; }
+@media (prefers-reduced-motion: reduce) { .dep-spin { animation-duration: 4s; } }

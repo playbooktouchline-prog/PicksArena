@@ -90,6 +90,20 @@ export interface PaymentsData {
     deposited_cents: number;
     withdrawn_cents: number;
   }[];
+  /** Paid, waiting for an operator, longest wait first. */
+  depositQueue: {
+    id: string;
+    email: string;
+    amount_cents: number;
+    provider: string;
+    provider_ref: string | null;
+    paid_at: string;
+    payment_methods: { label: string; status: string } | null;
+    profile?: { kyc_status: string; state: string | null; flags: Record<string, unknown> };
+    wallet?: { available_cents: number; held_cents: number };
+  }[];
+  /** Rejected after the player paid: the money still has to go back. */
+  refundsDue: { id: string; email: string; amount_cents: number; provider: string; provider_ref: string | null; failure_reason: string | null; reviewed_at: string; reviewed_by: string | null }[];
   recent: { id: string; email: string; direction: string; amount_cents: number; status: string; provider: string; provider_ref: string | null; failure_reason: string | null; created_at: string; reviewed_by: string | null }[];
   reconciliation: { issue: string; payment_id: string | null; provider: string; provider_ref: string; ours_cents: number | null; theirs_cents: number | null }[];
   pendingDeposits: { id: string; email: string; amount_cents: number; provider: string; provider_ref: string | null; created_at: string }[];

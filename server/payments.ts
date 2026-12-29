@@ -10,7 +10,8 @@ import type { PayType } from '../src/shared/community.js';
  * Payments (phase 4). The processor sits behind PaymentProvider so a gaming-approved
  * processor can be dropped in by implementing four methods. Money never moves on a
  * browser redirect: only a webhook whose signature verifies, processed by the database
- * function process_payment_event (exactly-once, amount must match), credits or pays out.
+ * function process_payment_event (exactly-once, amount must match), counts. A paid deposit then
+ * waits for an operator: only review_deposit credits the player.
  *
  * PAYMENTS_PROVIDER:
  *   sandbox — built-in simulated processor (hosted checkout page + signed webhooks).
@@ -110,7 +111,7 @@ export const sandbox: PaymentProvider & {
       .from('payment_events')
       .select('provider_ref, type, amount_cents, received_at, result')
       .eq('provider', 'sandbox')
-      .in('result', ['credited', 'paid']);
+      .in('result', ['credited', 'awaiting_confirmation', 'paid']);
     if (error) throw new Error(error.message);
     return (data ?? []).map((r) => ({
       providerRef: r.provider_ref as string,
@@ -330,7 +331,7 @@ export async function sandboxCheckoutPOST(req: Request) {
 // ---------------------------------------------------------------------------
 
 export async function paymentsView(emails: Map<string, string>) {
-  const [queue, recent, recon] = await Promise.all([
+  const [queue, recent, recon, deposits, refunds] = await Promise.all([
     db()
       .from('payments')
       .select('id, user_id, amount_cents, status, created_at, method_id, payment_methods(label, status)')
@@ -344,9 +345,23 @@ export async function paymentsView(emails: Map<string, string>) {
       .order('created_at', { ascending: false })
       .limit(50),
     db().rpc('reconcile_payments'),
+    db()
+      .from('payments')
+      .select('id, user_id, amount_cents, provider, provider_ref, paid_at, payment_methods(label, status)')
+      .eq('direction', 'deposit')
+      .eq('status', 'confirming')
+      .order('paid_at')
+      .limit(200),
+    db()
+      .from('payments')
+      .select('id, user_id, amount_cents, provider, provider_ref, failure_reason, reviewed_at, reviewed_by')
+      .eq('direction', 'deposit')
+      .eq('status', 'rejected')
+      .order('reviewed_at')
+      .limit(200),
   ]);
-  for (const x of [queue, recent, recon]) if (x.error) throw new Error(x.error.message);
-  const ids = [...new Set((queue.data ?? []).map((p) => p.user_id as string))];
+  for (const x of [queue, recent, recon, deposits, refunds]) if (x.error) throw new Error(x.error.message);
+  const ids = [...new Set([...(queue.data ?? []), ...(deposits.data ?? [])].map((p) => p.user_id as string))];
   const [profiles, wallets, totals] = await Promise.all([
     ids.length ? db().from('profiles').select('id, kyc_status, state, flags').in('id', ids) : Promise.resolve({ data: [], error: null }),
     ids.length ? db().from('wallets').select('user_id, available_cents, held_cents').in('user_id', ids) : Promise.resolve({ data: [], error: null }),
@@ -370,6 +385,8 @@ export async function paymentsView(emails: Map<string, string>) {
         withdrawn_cents: sum('withdrawal'),
       };
     }),
+    depositQueue: (deposits.data ?? []).map((p) => ({ ...p, email: emails.get(p.user_id as string) ?? p.user_id, profile: prof.get(p.user_id), wallet: wal.get(p.user_id) })),
+    refundsDue: (refunds.data ?? []).map((p) => ({ ...p, email: emails.get(p.user_id as string) ?? p.user_id })),
     recent: (recent.data ?? []).map((p) => ({ ...p, email: emails.get(p.user_id as string) ?? p.user_id })),
     reconciliation: recon.data ?? [],
     pendingDeposits: await pendingDeposits(emails),
@@ -377,6 +394,45 @@ export async function paymentsView(emails: Map<string, string>) {
 }
 
 export class PaymentsOperatorError extends Error {}
+
+/** Paid deposits waiting for an operator: how many, and since when. Polled by every open dashboard. */
+export async function depositAlert(): Promise<{ count: number; oldest: string | null }> {
+  const { data, error, count } = await db()
+    .from('payments')
+    .select('paid_at', { count: 'exact' })
+    .eq('direction', 'deposit')
+    .eq('status', 'confirming')
+    .order('paid_at')
+    .limit(1);
+  if (error) throw new Error(error.message);
+  return { count: count ?? data?.length ?? 0, oldest: (data?.[0]?.paid_at as string | undefined) ?? null };
+}
+
+const REVIEW_ERRORS: [RegExp, string][] = [
+  [/deposit_already_reviewed/, 'That deposit was already handled. The list now shows what’s left.'],
+  [/deposit_not_rejected/, 'Only a rejected deposit can be marked refunded.'],
+  [/account_blocked/, 'This account is on hold. Release the hold first, or reject the deposit and refund it.'],
+  [/reason required/, 'Give a reason. The player sees it.'],
+  [/payment_not_found|invalid input syntax/, 'Payment not found.'],
+  [/invalid_decision/, 'Choose confirm, reject or refunded.'],
+];
+
+/** Confirm (credits the player), reject (refund owed) or mark a rejected deposit refunded. The database locks the row, so it happens once. */
+export async function reviewDeposit(paymentId: string, decision: string, reason: string | undefined, by: string) {
+  if (decision === 'confirm') {
+    // Nobody signs off their own money.
+    const { data: pay } = await db().from('payments').select('user_id').eq('id', paymentId).maybeSingle();
+    if (!pay) throw new PaymentsOperatorError('Payment not found.');
+    const { data: owner, error } = await db().auth.admin.getUserById(pay.user_id as string);
+    if (error) throw new Error(error.message);
+    if ([owner.user?.id, owner.user?.email].includes(by)) throw new PaymentsOperatorError('You can’t confirm your own deposit. Ask another admin.');
+  }
+  const { error } = await db().rpc('review_deposit', { p_payment: paymentId, p_decision: decision, p_reason: reason ?? null, p_by: `operator:${by}` });
+  if (error) {
+    const known = REVIEW_ERRORS.find(([re]) => re.test(error.message));
+    throw known ? new PaymentsOperatorError(known[1]) : new Error(error.message);
+  }
+}
 
 export async function reviewWithdrawal(paymentId: string, approve: boolean, reason: string | undefined, by: string) {
   const { data: pay, error } = await db().rpc('review_withdrawal', { p_payment: paymentId, p_approve: approve, p_reason: reason ?? null, p_by: by });

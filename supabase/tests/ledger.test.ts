@@ -92,7 +92,7 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
     await admin.end();
     db = new pg.Pool({ host: HOST, port: PORT, user: USER, database: DB, max: 6 });
     await db.query(read('tests/supabase_shim.sql'));
-    for (const m of ['20261119000001_ledger_and_entries', '20261119000002_slate_details', '20261120000003_compliance_gates', '20261121000004_payments', '20261122000005_responsible_gaming_audit', '20261122000006_limit_usage_checkout_window', '20261123000007_operator_console', '20261124000008_venom_shield_and_countries', '20261124000009_feed_state', '20261228000010_raise_deposit_maximum', '20261228000011_support_testimonials_pay_types'])
+    for (const m of ['20261119000001_ledger_and_entries', '20261119000002_slate_details', '20261120000003_compliance_gates', '20261121000004_payments', '20261122000005_responsible_gaming_audit', '20261122000006_limit_usage_checkout_window', '20261123000007_operator_console', '20261124000008_venom_shield_and_countries', '20261124000009_feed_state', '20261228000010_raise_deposit_maximum', '20261228000011_support_testimonials_pay_types', '20261229000012_admin_confirmed_deposits'])
       await db.query(read(`migrations/${m}.sql`));
     await db.query(`update public.jurisdictions set enabled = true where state in ('NJ', 'PA')`);
   });
@@ -510,27 +510,89 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
         [extra.eventId ?? `evt_${randomUUID()}`, type, ref, cents, extra.token ?? null, extra.reason ?? null],
       ).then((x) => x!.r);
     const status = async (id: string) => (await one<{ status: string; failure_reason: string | null }>(`select status, failure_reason from public.payments where id = $1`, [id]))!;
+    const review = (id: string, decision: string, reason: string | null = null, by = 'operator:ops') =>
+      q(`select public.review_deposit($1, $2, $3, $4)`, [id, decision, reason, by]);
     async function fundedVerified(cents = 10_000) {
       const u = await user();
       await q(`update public.profiles set kyc_status = 'approved' where id = $1`, [u]);
       const d = await startDeposit(u, cents);
       const token = `tok_${randomUUID()}`;
-      expect(await event('deposit.succeeded', d.ref, cents, { token })).toBe('credited');
+      expect(await event('deposit.succeeded', d.ref, cents, { token })).toBe('awaiting_confirmation');
+      await review(d.id, 'confirm');
       const method = (await one<{ id: string }>(`select id from public.payment_methods where provider_token = $1`, [token]))!.id;
       return { u, method, deposit: d };
     }
     const withdraw = async (u: string, method: string, cents: number) =>
       (await one<{ id: string; status: string }>(`select * from public.request_withdrawal($1, $2, $3, $4, $5)`, [u, cents, method, `wd:${randomUUID()}`, await geoFor(u, 'withdrawal')]))!;
 
-    it('credits a deposit only from a verified provider event, exactly once', async () => {
+    it('holds a paid deposit until an operator confirms it, then credits it exactly once', async () => {
       const u = await user();
       const d = await startDeposit(u, 5_000);
-      expect((await wallet(u)).available).toBe(0); // created ≠ paid
-      expect(await event('deposit.succeeded', d.ref, 5_000, { eventId: 'evt_dup_1', token: `tok_${randomUUID()}` })).toBe('credited');
+      await expect(review(d.id, 'confirm')).rejects.toThrow(/deposit_already_reviewed/); // not paid yet
+      expect(await event('deposit.succeeded', d.ref, 5_000, { eventId: 'evt_dup_1', token: `tok_${randomUUID()}` })).toBe('awaiting_confirmation');
       expect(await event('deposit.succeeded', d.ref, 5_000, { eventId: 'evt_dup_1' })).toBe('duplicate');
       expect(await event('deposit.succeeded', d.ref, 5_000)).toBe('already_applied');
+      expect((await wallet(u)).available).toBe(0); // paid is not confirmed
+      expect((await status(d.id)).status).toBe('confirming');
+      expect(await q(`select * from public.reconcile_payments()`)).toEqual([]);
+
+      const both = await Promise.allSettled([review(d.id, 'confirm', null, 'operator:a'), review(d.id, 'confirm', null, 'operator:b')]);
+      expect(both.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
       expect((await wallet(u)).available).toBe(5_000);
       expect((await status(d.id)).status).toBe('succeeded');
+      await expect(review(d.id, 'reject', 'too late')).rejects.toThrow(/deposit_already_reviewed/);
+      expect(await event('deposit.succeeded', d.ref, 5_000)).toBe('already_applied');
+      expect((await wallet(u)).available).toBe(5_000);
+    });
+
+    it('a rejected deposit is never credited and stays owed until refunded', async () => {
+      const u = await user();
+      const pay = async () => {
+        const d = await startDeposit(u, 5_000);
+        await event('deposit.succeeded', d.ref, 5_000);
+        return d;
+      };
+      const d = await pay();
+      await expect(review(d.id, 'reject')).rejects.toThrow(/reason required/);
+      await expect(review(d.id, 'refunded')).rejects.toThrow(/deposit_not_rejected/);
+      await expect(review(d.id, 'approve')).rejects.toThrow(/invalid_decision/);
+      await review(d.id, 'reject', 'name does not match');
+      expect(await status(d.id)).toEqual({ status: 'rejected', failure_reason: 'name does not match' });
+      await expect(review(d.id, 'confirm')).rejects.toThrow(/deposit_already_reviewed/);
+      await review(d.id, 'refunded');
+      expect((await status(d.id)).status).toBe('refunded');
+      // The processor's own refund event closes it too, without treating it as a chargeback.
+      const d2 = await pay();
+      await review(d2.id, 'reject', 'duplicate payment');
+      expect(await event('deposit.reversed', d2.ref, 5_000)).toBe('refunded');
+      expect(await one(`select flags->>'blocked' as b from public.profiles where id = $1`, [u])).toEqual({ b: null });
+      expect((await wallet(u)).available).toBe(0);
+      expect(await q(`select * from public.reconcile_payments()`)).toEqual([]);
+    });
+
+    it('handles bounced and charged-back deposits that were still waiting, leaving other money alone', async () => {
+      const { u } = await fundedVerified(5_000);
+      const a = await startDeposit(u, 2_000);
+      await event('deposit.succeeded', a.ref, 2_000);
+      expect(await event('deposit.failed', a.ref, 2_000, { reason: 'bank_return' })).toBe('failed');
+      const b = await startDeposit(u, 3_000);
+      await event('deposit.succeeded', b.ref, 3_000);
+      expect(await event('deposit.reversed', b.ref, 3_000)).toBe('reversed');
+      expect((await wallet(u)).available).toBe(5_000);
+      expect(await q(`select * from public.reconcile_payments()`)).toEqual([]);
+      const held = await user();
+      const c = await startDeposit(held, 3_000);
+      await event('deposit.succeeded', c.ref, 3_000);
+      await q(`update public.profiles set flags = '{"blocked": true}' where id = $1`, [held]);
+      await expect(review(c.id, 'confirm')).rejects.toThrow(/account_blocked/);
+    });
+
+    it('counts a waiting deposit toward the deposit limit, however long it waits', async () => {
+      const u = await user();
+      const d = await startDeposit(u, 4_000);
+      await event('deposit.succeeded', d.ref, 4_000);
+      await q(`update public.payments set created_at = now() - interval '3 hours' where id = $1`, [d.id]);
+      expect(await one(`select public.limit_usage($1, 'deposit', now() - interval '1 day') as n`, [u])).toEqual({ n: '4000' });
     });
 
     it('refuses to credit when the provider amount differs from the deposit created', async () => {
@@ -658,6 +720,7 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
         await expect(tryQ(`select provider_token from public.payment_methods`)).rejects.toThrow(/permission denied/);
         expect(await tryQ(`select direction, amount_cents, status from public.payments`)).toEqual([{ direction: 'deposit', amount_cents: '2000', status: 'succeeded' }]);
         await expect(tryQ(`select provider_ref from public.payments`)).rejects.toThrow(/permission denied/);
+        await expect(tryQ(`select public.review_deposit(gen_random_uuid(), 'confirm', null, 'me')`)).rejects.toThrow(/permission denied/);
         await expect(tryQ(`select public.process_payment_event('sandbox','x','deposit.succeeded','y',1,'{}')`)).rejects.toThrow(/permission denied/);
       } finally {
         await c.query('rollback');

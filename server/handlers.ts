@@ -7,7 +7,7 @@ import { applyDecision } from './kyc.js';
 import { ConsoleError, addNote, failPendingDeposit, forceSettleLeg, isOperatorUser, listOperators, playerDetail, playerSearch, setOperator } from './console.js';
 import { feedStatus, maybeSync } from './feed.js';
 import { CommunityError, listTestimonials, setPayType, supportAction, supportThread, supportThreads, testimonialAction, testimonialUpload } from './community.js';
-import { PaymentsOperatorError, importSettlements, paymentsView, reviewWithdrawal, simulateChargeback } from './payments.js';
+import { PaymentsOperatorError, depositAlert, importSettlements, paymentsView, reviewDeposit, reviewWithdrawal, simulateChargeback } from './payments.js';
 
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
@@ -83,6 +83,7 @@ export async function adminGET(req: Request): Promise<Response> {
     }
     if (supabaseConfigured() && view === 'support') return json({ threads: await supportThreads(emailOf) });
     if (supabaseConfigured() && view === 'supportThread') return json(await supportThread(new URL(req.url).searchParams.get('id') ?? ''));
+    if (supabaseConfigured() && view === 'deposits') return json(await depositAlert());
     if (supabaseConfigured() && view === 'testimonials') return json({ testimonials: await listTestimonials(true) });
     if (supabaseConfigured() && view === 'operators') {
       const operators = await listOperators();
@@ -130,11 +131,14 @@ async function operatorAction(body: AdminAction & { baseVersion?: number }, act:
   {
     try {
       if (act === 'creditFunds') return await creditFunds(body as unknown as CreditFunds);
-      if (act === 'reviewWithdrawal' || act === 'importSettlements' || act === 'simulateChargeback') {
-        const b = body as unknown as { paymentId?: string; approve?: boolean; reason?: string; csv?: string };
+      if (act === 'reviewDeposit' || act === 'reviewWithdrawal' || act === 'importSettlements' || act === 'simulateChargeback') {
+        const b = body as unknown as { paymentId?: string; decision?: string; approve?: boolean; reason?: string; csv?: string };
         try {
           let note = 'Saved';
-          if (act === 'reviewWithdrawal') {
+          if (act === 'reviewDeposit') {
+            await reviewDeposit(String(b.paymentId), String(b.decision), b.reason, by);
+            note = b.decision === 'confirm' ? 'Deposit confirmed and added to the player’s balance' : b.decision === 'reject' ? 'Deposit rejected. Refund it at the processor' : 'Marked refunded';
+          } else if (act === 'reviewWithdrawal') {
             await reviewWithdrawal(String(b.paymentId), !!b.approve, b.reason, `operator:${by}`);
             note = b.approve ? 'Withdrawal approved and sent for payout' : 'Withdrawal rejected and funds returned';
           } else if (act === 'importSettlements') note = `Imported ${await importSettlements(b.csv, by)} settlement rows`;

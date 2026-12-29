@@ -51,8 +51,8 @@ never run it against a real Supabase project.
 ## Phase 4 — payments (`20261121000004_payments.sql`)
 
 - `payments`, `payment_methods` (tokens only), append-only `payment_events`, `provider_settlements`.
-- `start_deposit` → hosted checkout → `process_payment_event('deposit.succeeded')` credits only when
-  the amount matches; duplicate event ids return `duplicate`.
+- `start_deposit` → hosted checkout → `process_payment_event('deposit.succeeded')` accepts it only when
+  the amount matches (an operator then confirms it, see `…000012`); duplicate event ids return `duplicate`.
 - `request_withdrawal` (KYC + closed-loop method + location) → `review_withdrawal` → `payout.paid`;
   `cancel_withdrawal`, decline and `payout.failed` return held funds.
 - `deposit.reversed` (chargeback) freezes the account and claws back unspent cash.
@@ -105,6 +105,16 @@ never run it against a real Supabase project.
 - `pay_types`: which deposit types are on. A type is offered only if the connected processor also takes it.
 - Server-only tables (no player access). The app works without this migration: chat says it isn't available,
   no testimonials show, and deposits have no type picker.
+
+## Admin-confirmed deposits (`20261229000012`)
+
+- A verified `deposit.succeeded` event now moves the deposit to `confirming` (with `paid_at`) and credits nothing.
+- `review_deposit(payment, 'confirm'|'reject'|'refunded', reason, by)` locks the row. Confirm credits the ledger once;
+  reject needs a reason and means a refund is owed; refunded closes it. Server-only, like every money function.
+- A charge back or bounce while waiting never touches the balance. A refund event for a rejected deposit marks it
+  `refunded` without freezing the account.
+- Waiting deposits count toward the player's deposit limit.
+- Run this migration **before** deploying the matching app code: the Payments tab reads `paid_at`.
 
 ## Next phases
 

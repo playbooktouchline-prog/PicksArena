@@ -17,6 +17,8 @@ import { Icon } from './Icon';
 
 const STATUS_LABEL: Record<string, string> = {
   created: 'Waiting for payment',
+  confirming: 'Processing',
+  refunded: 'Refunded',
   succeeded: 'Added',
   failed: 'Failed',
   reversed: 'Charged back',
@@ -26,6 +28,9 @@ const STATUS_LABEL: Record<string, string> = {
   rejected: 'Declined',
   cancelled: 'Cancelled',
 };
+
+/** Review reasons are stored as "code: text"; players only need the text. */
+const reasonText = (r: string) => r.replace(/^[a-z_]+: /, '');
 
 const PRESETS = [25, 50, 100, 250];
 
@@ -68,16 +73,33 @@ export function WalletPanel() {
 
   // Back from the processor: the redirect itself never credits anything — poll until the webhook lands.
   const returned = params.get('deposit');
+  const [settling, setSettling] = useState(!!returned);
   useEffect(() => {
     if (!returned) return;
     let n = 0;
+    setSettling(true);
     const id = setInterval(async () => {
       n++;
       await Promise.all([load(), refreshAccount()]);
-      if (n >= 6) clearInterval(id);
+      if (n >= 6) {
+        clearInterval(id);
+        setSettling(false);
+      }
     }, 2000);
     return () => clearInterval(id);
   }, [returned, load, refreshAccount]);
+
+  // Paid, and waiting for us to confirm it: keep checking, so the balance shows up without a reload.
+  const confirming = useMemo(() => data?.payments.filter((p) => p.direction === 'deposit' && p.status === 'confirming') ?? [], [data]);
+  const waiting = confirming.length;
+  const wasWaiting = useRef(0);
+  useEffect(() => {
+    if (waiting < wasWaiting.current) refreshAccount();
+    wasWaiting.current = waiting;
+    if (!waiting) return;
+    const id = setInterval(() => document.visibilityState === 'visible' && load(), 10_000);
+    return () => clearInterval(id);
+  }, [waiting, load, refreshAccount]);
 
   // New form = new idempotency key; retries of the same submission reuse it.
   useEffect(() => {
@@ -115,20 +137,40 @@ export function WalletPanel() {
     }
   };
 
-  const latest = data?.payments[0];
+  const latest = data?.payments.find((p) => p.direction === 'deposit');
+  const justPaid = !!returned && (!data || (latest?.status === 'created' && settling));
+  const processing = justPaid || waiting > 0;
+  const waitingTotal = confirming.reduce((s, p) => s + p.amount, 0);
   const closed = mode === 'deposit' && types?.length === 0;
 
   return (
     <section className="group" id="wallet">
       <h2 className="group-title">Wallet</h2>
 
-      {returned && latest?.direction === 'deposit' && (
-        <p className={`adm-banner ${latest.status === 'succeeded' ? 'ok' : ''}`}>
+      {processing && (
+        <div className="dep-wait" role="status">
+          <span className="dep-spin" aria-hidden />
+          <div>
+            <strong>Processing... Balance will appear shortly</strong>
+            {waiting > 0 && (
+              <span className="small">
+                We received your {money(waitingTotal)} {waiting > 1 ? 'in deposits' : 'deposit'} and are confirming it. You don’t need to pay again.
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+      {returned && !processing && latest && (
+        <p className={`adm-banner ${latest.status === 'succeeded' ? 'ok' : ''}`} role="status">
           {latest.status === 'succeeded'
             ? `${money(latest.amount)} was added to your balance.`
             : latest.status === 'failed'
-              ? `That deposit didn’t go through${latest.failureReason ? ` (${latest.failureReason.replace(/_/g, ' ')})` : ''}. You weren’t charged.`
-              : 'Your deposit is processing. Your balance updates as soon as the processor confirms it.'}{' '}
+              ? `That deposit didn’t go through${latest.failureReason ? ` (${latest.failureReason.replace(/_/g, ' ')})` : ''}. It wasn’t added to your balance.`
+              : latest.status === 'rejected' || latest.status === 'refunded'
+                ? `We couldn’t accept your ${money(latest.amount)} deposit. ${latest.status === 'refunded' ? 'It has been refunded.' : 'We’ll refund it to the way you paid.'}`
+                : latest.status === 'reversed'
+                  ? 'That deposit was charged back.'
+                  : 'We haven’t received that payment yet. If you did pay, it will show here soon. Don’t pay again.'}{' '}
           <button type="button" className="text-btn" onClick={() => setParams({}, { replace: true })}>
             Dismiss
           </button>
@@ -196,7 +238,7 @@ export function WalletPanel() {
             ))}
           <p className="muted small">
             {mode === 'deposit'
-              ? `You’ll finish paying on our payment partner’s secure page. $${MIN_DEPOSIT} minimum, $${MAX_DEPOSIT.toLocaleString('en-US')} maximum per deposit.`
+              ? `You’ll finish paying on our payment partner’s secure page. $${MIN_DEPOSIT} minimum, $${MAX_DEPOSIT.toLocaleString('en-US')} maximum per deposit. We confirm each deposit before it reaches your balance.`
               : `Available to withdraw: ${money(wallet?.available ?? 0)}. Withdrawals need a verified identity and are reviewed before they’re sent.`}
           </p>
           {err && <p className="ticket-error">{err}</p>}
@@ -220,12 +262,12 @@ export function WalletPanel() {
                 </strong>
                 <span className="muted small">
                   {new Date(p.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
-                  {p.status === 'rejected' && p.failureReason ? `, ${p.failureReason}` : ''}
+                  {(p.status === 'rejected' || p.status === 'refunded') && p.failureReason ? `. ${reasonText(p.failureReason)}` : ''}
                 </span>
               </div>
               <span className={`pay-status s-${p.status}`}>
                 {/* An abandoned checkout isn't failed here: the processor may still confirm it, and reconciliation would catch that. */}
-                {p.status === 'created' && Date.now() - p.createdAt > 30 * 60_000 ? 'Not completed' : STATUS_LABEL[p.status] ?? p.status}
+                {p.status === 'created' && Date.now() - p.createdAt > 30 * 60_000 ? 'Not completed' : p.direction === 'deposit' && p.status === 'rejected' ? 'Refund on the way' : STATUS_LABEL[p.status] ?? p.status}
               </span>
               {p.status === 'requested' && (
                 <button
