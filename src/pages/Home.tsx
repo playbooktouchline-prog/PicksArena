@@ -247,7 +247,7 @@ function spread(list: Projection[], n: number, filter: (p: Projection) => boolea
    Sections
    ========================================================= */
 
-function Hero({ lines }: { lines: Projection[] }) {
+function Hero() {
   const { realMoney, session } = useStore();
   const top = maxMultiplier('power', MAX_PICKS);
   const signUp = realMoney && !session;
@@ -273,7 +273,7 @@ function Hero({ lines }: { lines: Projection[] }) {
           </a>
         </div>
       </div>
-      <HeroDeck lines={lines} />
+      <HeroDeck />
     </section>
   );
 }
@@ -631,7 +631,7 @@ export function Home() {
         <strong>{REAL_MONEY ? '21+ · Eligible locations only' : `${money(100)} in play credits`}</strong>
       </p>
 
-      <Hero lines={up} />
+      <Hero />
 
       <HouseLineups />
 
