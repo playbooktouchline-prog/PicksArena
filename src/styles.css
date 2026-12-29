@@ -2864,3 +2864,72 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
   .sup-fab { width: 48px; padding: 0; justify-content: center; }
   .sup-fab span, .sup-fab.on-account { display: none; }
 }
+
+/* =========================================================
+   Homepage hero: shuffling player cards (src/components/HeroDeck.tsx)
+   ========================================================= */
+.x-hero-cards { height: 520px; }
+.dk { position: relative; width: 250px; height: 440px; margin-top: 24px; }
+.dk-slot { position: absolute; inset: 0; transform-origin: 50% 90%; transition: transform 0.7s var(--x-ease), opacity 0.5s, filter 0.7s; }
+.dk-slot[data-slot='front'] { z-index: 4; }
+.dk-slot[data-slot='right'] { z-index: 3; transform: translateX(52%) rotate(9deg) scale(0.86); filter: brightness(0.62); cursor: pointer; }
+.dk-slot[data-slot='left'] { z-index: 2; transform: translateX(-52%) rotate(-9deg) scale(0.86); filter: brightness(0.62); cursor: pointer; animation: dk-tuck 0.8s var(--x-ease); }
+.dk-slot[data-slot='back'] { z-index: 1; transform: scale(0.8); opacity: 0; pointer-events: none; }
+/* The front card is thrown out to the left, then slides in behind the others. */
+@keyframes dk-tuck {
+  0% { z-index: 5; transform: none; filter: none; }
+  45% { z-index: 5; transform: translate(-96%, -22px) rotate(-20deg) scale(0.96); filter: brightness(0.85); }
+  46% { z-index: 2; }
+}
+.dk-card { --kit: var(--team); position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; color: var(--x-text); text-align: left; }
+.dk-art {
+  position: relative; flex: 1; min-height: 0; border-radius: 20px 20px 0 0;
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.09) 0 14px, transparent 14px 40px),
+    radial-gradient(80% 70% at 55% 45%, rgb(255 255 255 / 0.5), transparent 75%),
+    color-mix(in srgb, var(--team) 72%, #fff);
+}
+.dk-art .art-athlete { position: absolute; left: -4%; bottom: -14px; width: 108%; height: auto; overflow: visible; filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.35)); }
+.dk-art .art-jersey { position: absolute; left: 15%; bottom: -10px; width: 70%; height: auto; }
+.dk-slot[data-slot='front'] .art-athlete { animation: dk-leap 0.8s var(--x-ease) both; }
+@keyframes dk-leap { from { transform: translateY(34px) scale(0.92); } }
+.ath-front { fill: color-mix(in srgb, var(--team) 20%, #fff); }
+.ath-back { fill: color-mix(in srgb, var(--team) 48%, #fff); }
+.ath-kit { fill: var(--kit); }
+.ath-white, .ath-pants { fill: #fff; }
+.ath-back .ath-kit, .ath-back .ath-pants, .ath-back .ath-white { filter: brightness(0.72); }
+.ath-shoe { fill: #0b1a12; }
+.ath-trim { fill: none; stroke: #fff; stroke-width: 4; }
+.ath-num { font-family: var(--font); font-size: 34px; font-weight: 800; font-stretch: 75%; fill: #fff; }
+.dk-body { position: relative; display: grid; gap: 4px; padding: 12px 16px 0; border-radius: 0 0 20px 20px; overflow: hidden; background: var(--x-card); box-shadow: inset 0 0 0 1px var(--x-line), 0 28px 48px -20px rgb(0 0 0 / 0.8); }
+.dk-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: var(--x-dim); }
+.dk-body strong { font-size: 20px; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-line { display: flex; align-items: baseline; gap: 6px; font-size: 14px; color: var(--x-dim); }
+.dk-line b { font-size: 32px; font-weight: 800; font-stretch: 75%; line-height: 1.1; color: var(--x-text); font-variant-numeric: tabular-nums; }
+.dk-line em { margin-left: auto; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-style: normal; font-weight: 700; }
+.dk-card.venom .dk-line em { background: #7c4df0; color: #fff; }
+.dk-card.shield .dk-line em { background: #22d3ee; color: #04242b; }
+.dk-calls { display: flex; margin: 8px -16px 0; border-top: 1px solid var(--x-line); }
+.dk-calls > * { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 46px; font-size: 15px; font-weight: 700; color: var(--x-text); }
+.dk-calls > * + * { border-left: 1px solid var(--x-line); }
+.dk-calls button.on { background: var(--volt); color: var(--on-volt); }
+.dk-calls button:disabled { opacity: 0.45; }
+@media (hover: hover) { .dk-calls button:not(.on):not(:disabled):hover { background: var(--x-card-2); } }
+.dk-rate { position: absolute; z-index: 2; right: -14px; bottom: 164px; display: grid; justify-items: center; padding: 8px 12px; border-radius: 12px; background: var(--volt); color: var(--on-volt); transform: rotate(6deg); box-shadow: 0 10px 20px -8px rgb(0 0 0 / 0.6); }
+.dk-rate b { font-size: 28px; font-weight: 800; font-stretch: 70%; line-height: 1; font-variant-numeric: tabular-nums; }
+.dk-rate small { font-size: 11px; font-weight: 700; }
+.dk-slot[data-slot='front'] .dk-rate { animation: dk-pop 0.45s var(--x-ease) 0.35s both; }
+@keyframes dk-pop { from { transform: rotate(-24deg) scale(0); } }
+.dk-ctl { position: absolute; bottom: 0; display: flex; gap: 8px; z-index: 6; }
+.dk-ctl button { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--x-text); background: rgb(3 17 10 / 0.6); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.dk-ctl button:first-child { padding: 0; }
+@media (max-width: 759px) {
+  .x-hero-cards { height: 480px; }
+  .dk { width: 216px; height: 400px; }
+  .dk-slot[data-slot='right'] { transform: translateX(42%) rotate(8deg) scale(0.84); }
+  .dk-slot[data-slot='left'] { transform: translateX(-42%) rotate(-8deg) scale(0.84); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-slot { transition: none; }
+  .dk-slot, .dk-slot .art-athlete, .dk-slot .dk-rate { animation: none !important; }
+}

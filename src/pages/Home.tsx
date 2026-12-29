@@ -6,6 +6,7 @@ import { PLAY_SPORTS, REAL_MONEY } from '../lib/supabase';
 import type { Direction, Projection, SportId } from '../types';
 import { Icon } from '../components/Icon';
 import { ScoresRail } from '../components/Scores';
+import { HeroDeck } from '../components/HeroDeck';
 import { HouseLineups } from '../components/HouseLineups';
 import { Testimonials } from '../components/Testimonials';
 import { ArenaArt, BallArt, HelmetsArt, HoopsArt, JerseyArt, NewBadge, ShieldArt, VenomArt } from '../components/Art';
@@ -246,7 +247,7 @@ function spread(list: Projection[], n: number, filter: (p: Projection) => boolea
    Sections
    ========================================================= */
 
-function Hero({ cards }: { cards: Projection[] }) {
+function Hero({ lines }: { lines: Projection[] }) {
   const { realMoney, session } = useStore();
   const top = maxMultiplier('power', MAX_PICKS);
   const signUp = realMoney && !session;
@@ -272,17 +273,7 @@ function Hero({ cards }: { cards: Projection[] }) {
           </a>
         </div>
       </div>
-      <div className="x-hero-cards" aria-label="Tonight’s lines">
-        {cards.slice(0, 3).map((p, i) => (
-          <div key={p.id} className={`fan fan-${i}`}>
-            <TallCard p={p} />
-            <span className="x-starburst" aria-hidden>
-              <b>{i === 1 ? `${top}×` : p.tier === 'venom' ? `×${p.payoutFactor}` : p.line}</b>
-              <small>{i === 1 ? 'Top payout' : p.tier === 'venom' ? 'Venom' : 'Line'}</small>
-            </span>
-          </div>
-        ))}
-      </div>
+      <HeroDeck lines={lines} />
     </section>
   );
 }
@@ -621,12 +612,6 @@ export function Home() {
   const install = useInstallPrompt();
   const root = useRef<HTMLDivElement>(null);
   const up = useMemo(() => upcoming(board, now), [board, now]);
-  const heroCards = useMemo(() => {
-    const venom = up.find((p) => p.tier === 'venom');
-    const base = spread(up, 3, (p) => !p.tier);
-    if (venom && base.length >= 2) return [base[0], base[1], venom];
-    return base;
-  }, [up]);
   const phoneLines = useMemo(() => spread(up, 3, (p) => !p.tier && p.player.sport === (up[0]?.player.sport ?? 'NBA')), [up]);
   const venomLine = useMemo(() => up.find((p) => p.tier === 'venom'), [up]);
   const shieldLine = useMemo(() => up.find((p) => p.tier === 'shield'), [up]);
@@ -646,7 +631,7 @@ export function Home() {
         <strong>{REAL_MONEY ? '21+ · Eligible locations only' : `${money(100)} in play credits`}</strong>
       </p>
 
-      <Hero cards={heroCards} />
+      <Hero lines={up} />
 
       <HouseLineups />
 
