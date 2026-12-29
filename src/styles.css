@@ -2927,3 +2927,6 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
 .adm-tabs .cnt.due { padding: 1px 7px; border-radius: 999px; background: #f5b942; color: #2b1c00; font-weight: 700; }
 .adm-tabs .cnt.due.urgent { background: var(--miss); color: #2a0503; }
 @media (prefers-reduced-motion: reduce) { .dep-spin { animation-duration: 4s; } }
+
+/* Keep "Win up to 150x" on one line on phones. */
+@media (max-width: 759px) { #x-hero-title .split-line.accent { font-size: 0.9em; } }

@@ -8,7 +8,7 @@ A daily fantasy **pick'em** web app: pick 2–6 player projections, call each on
 
 - **Projection board** across NBA, NFL, MLB, NHL, Soccer and College Football, with stat-type filters, search and sorting
 - **Lineup slip** with Power Play (all must hit) and Flex Play (pays on partial hits), live payout tiers and validation:
-  2–6 picks, at least 2 teams, one pick per player, no started games, balance check
+  2–6 picks, one pick per player (teammates allowed), no started games, balance check
 - **My Lineups**: open/completed entries, "Simulate results" to settle with randomized final stats, win-rate and net P/L
 - **Wallet** with demo deposits and account reset
 - Responsive: sticky slip on desktop, bottom sheet on mobile

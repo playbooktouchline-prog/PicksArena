@@ -29,6 +29,9 @@ export const FLEX_TABLE: Record<number, Record<number, number>> = {
 export const isTiered = (p: Projection | undefined) => !!p && !!p.tier && p.tier !== 'standard';
 export const factorOf = (p: Projection | undefined) => (p && isTiered(p) ? p.payoutFactor ?? 1 : 1);
 
+/** The advertised top win. Real: automatic Venom lines pay at least ×1.25 each, so six of them always pay more than this. */
+export const TOP_WIN = 150;
+
 /** Power multiplier for these legs: table × product of Venom/Shield factors (2 decimals, max 1000×). Same rule as the database. */
 export function entryMultiplier(projs: Projection[]): number {
   const base = POWER_TABLE[projs.length] ?? 0;
@@ -80,10 +83,6 @@ export function validateLineup(
     errors.push('Venom and Shield picks can only be More.');
   if (playType === 'flex' && projs.some(isTiered)) errors.push('Venom and Shield picks are Power Play only.');
   if (projs.length > MAX_PICKS) errors.push(`You can select at most ${MAX_PICKS} players.`);
-
-  const teams = new Set(projs.map((p) => p.player.team.abbr));
-  if (projs.length >= MIN_PICKS && teams.size < 2)
-    errors.push('Your lineup must include players from at least 2 different teams.');
 
   const players = new Set(projs.map((p) => p.player.id));
   if (players.size !== projs.length) errors.push('Only one pick per player is allowed.');

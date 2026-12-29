@@ -133,7 +133,6 @@ const ENTRY_ERRORS: [RegExp, number, string][] = [
   [/game_started/, 409, 'A game on your ticket has already started. Remove that pick to continue.'],
   [/projection_unavailable|projection_not_found/, 409, 'A line on your ticket is no longer available. Remove it to continue.'],
   [/one_pick_per_player/, 422, 'Only one pick per player is allowed.'],
-  [/needs_two_teams/, 422, 'Your picks must include players from at least 2 different teams.'],
   [/duplicate_projection/, 422, 'Your ticket has the same line twice.'],
   [/pick_count_out_of_range/, 422, 'Choose 2 to 6 picks.'],
   [/stake_below_minimum/, 422, 'The minimum entry is $1.'],

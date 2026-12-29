@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateBoard } from '../data/generate';
-import { entryMultiplier, payoutMultiplier, validateLineup } from './payouts';
+import { TOP_WIN, entryMultiplier, payoutMultiplier, validateLineup } from './payouts';
+import { autoVenom } from '../shared/admin';
 import { settleEntry } from './simulate';
 import { mulberry32 } from './random';
 import type { Entry } from '../types';
@@ -42,9 +43,14 @@ describe('validateLineup', () => {
   it('accepts a valid 2-pick power lineup', () => {
     expect(validateLineup([pk(a.id), pk(b.id)], byId, 'power', 10, 100, NOW).ok).toBe(true);
   });
-  it('requires two teams', () => {
-    const v = validateLineup([pk(a.id), pk(sameTeam.id)], byId, 'power', 10, 100, NOW);
-    expect(v.errors.join()).toMatch(/2 different teams/);
+  it('allows players from the same team', () => {
+    expect(validateLineup([pk(a.id), pk(sameTeam.id)], byId, 'power', 10, 100, NOW).ok).toBe(true);
+  });
+  it('really pays the advertised top win on six automatic Venom lines', () => {
+    for (let line = 0.5; line < 400; line++) {
+      const six = Array.from({ length: 6 }, () => ({ ...a, tier: 'venom' as const, ...autoVenom(line) }));
+      expect(entryMultiplier(six)).toBeGreaterThanOrEqual(TOP_WIN);
+    }
   });
   it('rejects flex with 2 picks and overdrafts', () => {
     expect(validateLineup([pk(a.id), pk(b.id)], byId, 'flex', 10, 100, NOW).ok).toBe(false);

@@ -11,8 +11,8 @@ Everything that touches money lives in `migrations/` as Postgres functions.
   `ledger_reconcile()` returns any cached balance that disagrees with its postings (empty = healthy).
 - **Accounts** — `user_cash`, `user_withdrawal_hold`, `house_entry_escrow`, `house_gaming`,
   `house_payment_clearing`, `house_adjustments`. `wallets` view = available / held / in play.
-- **Entries** — `place_entry(user, picks, stake_cents, key)`: 2–6 picks, one per player, at least two
-  teams, $1–$1,000 stake, self-exclusion check, **lock at each player's game start** (server-side),
+- **Entries** — `place_entry(user, picks, stake_cents, key)`: 2–6 picks, one per player
+  (teammates allowed), $1–$1,000 stake, self-exclusion check, **lock at each player's game start** (server-side),
   line snapshot per pick, stake moved to escrow. Idempotent on `key`.
 - **Pricing** — Power only: 2=3x, 3=5x, 4=10x, 5=20x, 6=40x.
 - **Grading & auto-settlement** — `grade_projection(id, value)` grades every leg against the line the
@@ -115,6 +115,12 @@ never run it against a real Supabase project.
   `refunded` without freezing the account.
 - Waiting deposits count toward the player's deposit limit.
 - Run this migration **before** deploying the matching app code: the Payments tab reads `paid_at`.
+
+## Same-team picks and visitor support (`20261229000013`)
+
+- `place_entry` no longer needs two teams (the `needs_two_teams` error is gone). Still one pick per player.
+- A visitor's support chat no longer needs an email; the secret in their browser is the only key to it.
+- Run it **before** deploying the matching app code.
 
 ## Next phases
 

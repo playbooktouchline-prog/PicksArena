@@ -97,7 +97,7 @@ describe('house lineups', () => {
     const gameId = d.games[0].id;
     d = run(d, { action: 'createPick', pick: { gameId, side: 'home', playerName: 'Third Man', position: 'SF', statType: 'Points', line: 12.5, special: false, tier: 'venom', payoutFactor: 1.5 } });
     const third = d.picks[2].id;
-    expect(check({ legs: [legs(d)[0], { pickId: third, direction: 'more' }] })).toMatch(/2 different teams/);
+    expect(check({ legs: [legs(d)[0], { pickId: third, direction: 'more' }] })).toBeNull(); // teammates are fine
     expect(check({ legs: [legs(d)[1], { pickId: third, direction: 'less' }] })).toMatch(/only be More/);
   });
 

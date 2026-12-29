@@ -310,7 +310,7 @@ function Welcome({ name, next, heading }: { name: string; next: string; heading:
           {call === 'more' ? 'You’d be right if they score 25 or more.' : call === 'less' ? 'You’d be right if they score 24 or fewer.' : 'Will they score more or less than 24.5?'}
         </p>
         <ul className="su-points">
-          <li>Pick 2 to 6 players from at least 2 teams.</li>
+          <li>Pick 2 to 6 players. They can be on the same team.</li>
           <li>Get every call right to win.</li>
           <li>You can set deposit limits or take a break at any time in Account.</li>
         </ul>

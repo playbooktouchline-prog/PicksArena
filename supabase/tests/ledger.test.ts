@@ -92,7 +92,7 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
     await admin.end();
     db = new pg.Pool({ host: HOST, port: PORT, user: USER, database: DB, max: 6 });
     await db.query(read('tests/supabase_shim.sql'));
-    for (const m of ['20261119000001_ledger_and_entries', '20261119000002_slate_details', '20261120000003_compliance_gates', '20261121000004_payments', '20261122000005_responsible_gaming_audit', '20261122000006_limit_usage_checkout_window', '20261123000007_operator_console', '20261124000008_venom_shield_and_countries', '20261124000009_feed_state', '20261228000010_raise_deposit_maximum', '20261228000011_support_testimonials_pay_types', '20261229000012_admin_confirmed_deposits'])
+    for (const m of ['20261119000001_ledger_and_entries', '20261119000002_slate_details', '20261120000003_compliance_gates', '20261121000004_payments', '20261122000005_responsible_gaming_audit', '20261122000006_limit_usage_checkout_window', '20261123000007_operator_console', '20261124000008_venom_shield_and_countries', '20261124000009_feed_state', '20261228000010_raise_deposit_maximum', '20261228000011_support_testimonials_pay_types', '20261229000012_admin_confirmed_deposits', '20261229000013_same_team_picks_and_visitor_support'])
       await db.query(read(`migrations/${m}.sql`));
     await db.query(`update public.jurisdictions set enabled = true where state in ('NJ', 'PA')`);
   });
@@ -175,12 +175,17 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
       expect(await wallet(u)).toEqual({ available: 500, inPlay: 0 });
     });
 
+    it('keeps a visitor\'s support chat without an email, but never without their key', async () => {
+      await q(`insert into public.support_threads (guest_secret_hash) values ('h')`);
+      await expect(q(`insert into public.support_threads (guest_email) values ('a@test.local')`)).rejects.toThrow(/support_threads_check/);
+    });
+
     it('enforces pick rules on the server', async () => {
       const s = await slate();
       const u = await user();
       await deposit(u, 100_000);
       await expect(place(u, [{ id: s.a, d: 'more' }], 1_000)).rejects.toThrow(/pick_count_out_of_range/);
-      await expect(place(u, [{ id: s.a, d: 'more' }, { id: s.e, d: 'less' }], 1_000)).rejects.toThrow(/needs_two_teams/);
+      expect((await place(u, [{ id: s.a, d: 'more' }, { id: s.e, d: 'less' }], 1_000))!.multiplier).toBe('3.00'); // two teammates
       await expect(place(u, [{ id: s.a, d: 'more' }, { id: s.a, d: 'less' }], 1_000)).rejects.toThrow(/duplicate_projection/);
       const g = await game(90, 'AAA', 'BBB');
       // Same player, two different stats: only one pick per player is allowed.
@@ -190,6 +195,7 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
          values ($1, current_date, 'same-player', 'Test Player', 'AAA', 'G', 'Assists', 3.5) returning id`,
         [g],
       ))!.id;
+      await expect(place(u, [{ id: p1, d: 'more' }, { id: p2, d: 'less' }], 1_000)).rejects.toThrow(/one_pick_per_player/);
       await expect(place(u, [{ id: p1, d: 'more' }, { id: p2, d: 'less' }, { id: s.b, d: 'more' }], 1_000)).rejects.toThrow(
         /one_pick_per_player/,
       );

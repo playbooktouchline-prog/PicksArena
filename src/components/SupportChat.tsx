@@ -37,7 +37,6 @@ export function SupportChat() {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<SupportView | null>(null);
   const [text, setText] = useState('');
-  const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -86,7 +85,6 @@ export function SupportChat() {
 
   if (hidden) return null;
   const messages = view?.messages ?? [];
-  const needsEmail = !session && messages.length === 0;
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -94,7 +92,7 @@ export function SupportChat() {
     setBusy(true);
     setErr(null);
     try {
-      setView(await sendSupport(text, needsEmail ? email : undefined));
+      setView(await sendSupport(text));
       setText('');
     } catch (x) {
       setErr((x as Error).message);
@@ -121,15 +119,9 @@ export function SupportChat() {
               <Icon name="close" size={18} />
             </button>
           </header>
-          {messages.length > 0 ? <MessageList messages={messages} mine="player" /> : <p className="sup-empty">Never share your password or full card number here. Support won’t ask for them.</p>}
+          {messages.length > 0 && <MessageList messages={messages} mine="player" />}
           <form onSubmit={send}>
             {err && <p className="ticket-error">{err}</p>}
-            {needsEmail && (
-              <label className="field">
-                <span>Your email</span>
-                <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={254} />
-              </label>
-            )}
             <label className="field">
               <span>Message</span>
               <textarea ref={box} rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={MESSAGE_MAX} required />

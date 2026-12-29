@@ -10,7 +10,7 @@ import { HeroDeck } from '../components/HeroDeck';
 import { HouseLineups } from '../components/HouseLineups';
 import { Testimonials } from '../components/Testimonials';
 import { ArenaArt, BallArt, HelmetsArt, HoopsArt, JerseyArt, NewBadge, ShieldArt, VenomArt } from '../components/Art';
-import { FLEX_TABLE, MAX_PICKS, MIN_ENTRY, POWER_TABLE, entryMultiplier, maxMultiplier } from '../lib/payouts';
+import { FLEX_TABLE, MAX_PICKS, MIN_ENTRY, POWER_TABLE, TOP_WIN, entryMultiplier } from '../lib/payouts';
 import { countdown, gameTime, money } from '../lib/format';
 import { haptic, useInstallPrompt } from '../lib/device';
 
@@ -249,7 +249,6 @@ function spread(list: Projection[], n: number, filter: (p: Projection) => boolea
 
 function Hero() {
   const { realMoney, session } = useStore();
-  const top = maxMultiplier('power', MAX_PICKS);
   const signUp = realMoney && !session;
   return (
     <section className="x-hero" aria-labelledby="x-hero-title">
@@ -259,10 +258,10 @@ function Hero() {
           Venom lines are here
         </p>
         <h1 id="x-hero-title" data-title="Home" className="x-display">
-          <Split lines={[{ text: 'Call it.' }, { text: `Win up to ${top}×.`, accent: true }, { text: 'More or less on real players.', small: true }]} />
+          <Split lines={[{ text: 'Call it.' }, { text: `Win up to ${TOP_WIN}×.`, accent: true }, { text: 'More or less on real players.', small: true }]} />
         </h1>
         <p className="x-lead" data-reveal>
-          Pick 2 to {MAX_PICKS} players, call More or Less on their stat line and get every call right to win. Entries start at {money(MIN_ENTRY)}.
+          Pick 2 to {MAX_PICKS} players, call More or Less on their stat line and get every call right to win. Six standard picks pay {POWER_TABLE[MAX_PICKS]}×; Venom lines take it to {TOP_WIN}×. Entries start at {money(MIN_ENTRY)}.
         </p>
         <div className="x-actions" data-reveal>
           <Link to={signUp ? '/login?mode=signup&next=/board' : '/board'} className="x-btn primary">
@@ -294,7 +293,7 @@ function HowToPlay() {
   const steps = [
     {
       t: `Pick 2–${MAX_PICKS} players`,
-      d: 'From any sport, as long as they’re on at least two different teams.',
+      d: 'From any sport. They can even be on the same team.',
       art: (
         <div className="hv-stack">
           <span>Points</span>
@@ -512,7 +511,7 @@ function HowTabs({ board, now }: { board: Projection[]; now: number }) {
       id: 'players',
       label: 'Players',
       icon: 'user' as const,
-      body: `We set the stat line. You pick More or Less on points, yards, strikeouts and hundreds of other stats. Make at least 2 picks from different teams, up to ${MAX_PICKS}.`,
+      body: `We set the stat line. You pick More or Less on points, yards, strikeouts and hundreds of other stats. Make 2 to ${MAX_PICKS} picks, from the same team or different ones.`,
       pick: (l: Projection[]) => spread(l, 1, (p) => !p.tier)[0],
     },
     {
@@ -635,7 +634,7 @@ export function Home() {
 
       <HouseLineups />
 
-      <Band label="Get started" text={REAL_MONEY ? `Entries from ${money(MIN_ENTRY)}. Payouts up to ${maxMultiplier('power', MAX_PICKS)}×.` : `Start with ${money(100)} in play credits`} cta="Start picking" to="/board" />
+      <Band label="Get started" text={REAL_MONEY ? `Entries from ${money(MIN_ENTRY)}. Payouts up to ${TOP_WIN}× with Venom lines.` : `Start with ${money(100)} in play credits`} cta="Start picking" to="/board" />
 
       <div className="x-scores">
         <ScoresRail tone="dark" title="Live scores" />

@@ -46,9 +46,9 @@ beforeEach(() => {
 
 describe('support chat', () => {
   it('lets a visitor read their own conversation, and nobody else', async () => {
-    expect((await post({ message: 'Help' })).status).toBe(422); // needs an email
-    const mine = await (await post({ message: 'I can’t sign in', email: 'a@example.com' })).json();
-    const other = await (await post({ message: 'Private', email: 'b@example.com' })).json();
+    expect((await post({ message: 'Help' })).status).toBe(200); // no email needed
+    const mine = await (await post({ message: 'I can’t sign in' })).json();
+    const other = await (await post({ message: 'Private' })).json();
     expect((await get(mine.token)).messages.map((m: Row) => m.body)).toEqual(['I can’t sign in']);
     const [id] = other.token.split('.');
     for (const bad of [undefined, id, `${id}.`, `${id}.wrong`, `${id}.${mine.token.split('.')[1]}`]) expect((await get(bad)).messages).toEqual([]);

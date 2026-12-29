@@ -82,10 +82,10 @@ export async function supportGET(req: Request): Promise<Response> {
   }
 }
 
-/** POST /api/board?view=support {message, email?} — sends a message, starting the conversation if needed. */
+/** POST /api/board?view=support {message} — sends a message, starting the conversation if needed. */
 export async function supportPOST(req: Request): Promise<Response> {
   if (!supabaseConfigured()) return json({ error: UNAVAILABLE }, 503);
-  let b: { message?: unknown; email?: unknown };
+  let b: { message?: unknown };
   try {
     b = await req.json();
   } catch {
@@ -104,12 +104,10 @@ export async function supportPOST(req: Request): Promise<Response> {
       let row: Record<string, unknown>;
       if (user) row = { user_id: user.id };
       else {
-        const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
-        if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new CommunityError('Enter your email so we know who to help.');
         const flood = await rateLimit(`support-new:${who}`, 5, 3600);
         if (flood) return flood;
         const secret = randomBytes(24).toString('base64url');
-        row = { id: randomUUID(), guest_email: email, guest_secret_hash: hash(secret) };
+        row = { id: randomUUID(), guest_secret_hash: hash(secret) };
         token = `${row.id}.${secret}`;
       }
       const { data, error } = await db().from('support_threads').insert(row).select('*').single();
@@ -136,7 +134,7 @@ export async function supportThreads(emailOf: (id: string) => Promise<string>): 
     ((data ?? []) as ThreadRow[]).map(async (t) => ({
       id: t.id,
       user_id: t.user_id,
-      email: t.user_id ? await emailOf(t.user_id) : t.guest_email ?? 'visitor',
+      email: t.user_id ? await emailOf(t.user_id) : t.guest_email ?? `Visitor ${t.id.slice(0, 4)} (not signed in)`,
       status: t.status,
       operator_unread: t.operator_unread,
       updated_at: t.updated_at,

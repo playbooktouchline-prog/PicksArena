@@ -4,7 +4,7 @@ import { REAL_MONEY } from '../lib/supabase';
 import { Icon } from '../components/Icon';
 
 const STEPS = [
-  { t: 'Pick 2–6 players', d: 'Every player has a projected stat line, like 24.5 points. Mix sports if you like. Lineups need players from at least two teams.' },
+  { t: 'Pick 2–6 players', d: 'Every player has a projected stat line, like 24.5 points. Mix sports if you like, or pick players from the same team.' },
   { t: 'Call More or Less', d: 'Decide whether each player beats the line or falls short. Lines end in .5, so there are no ties.' },
   REAL_MONEY
     ? { t: 'Set your stake and place it', d: 'Every pick has to hit. Each pick locks when its game starts, and your entry settles automatically when every game is final. If a player lands exactly on the line or sits out, that pick drops out and the entry pays on the rest; if fewer than two remain, your stake is refunded.' }

@@ -294,8 +294,8 @@ const supportHeaders = (): Record<string, string> => {
   }
 };
 export const getSupport = (seen: boolean) => call<SupportView>(`/api/board?view=support${seen ? '&seen=1' : ''}`, { headers: supportHeaders(), cache: 'no-store' });
-export async function sendSupport(message: string, email?: string): Promise<SupportView> {
-  const r = await call<SupportView>('/api/board?view=support', { method: 'POST', headers: supportHeaders(), body: JSON.stringify({ message, email }) });
+export async function sendSupport(message: string): Promise<SupportView> {
+  const r = await call<SupportView>('/api/board?view=support', { method: 'POST', headers: supportHeaders(), body: JSON.stringify({ message }) });
   try {
     if (r.token) localStorage.setItem(SUPPORT_KEY, r.token);
   } catch {

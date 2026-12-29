@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
-import { MAX_PICKS, MIN_ENTRY, MAX_ENTRY, entryMultiplier, flexAvailable, isTiered, maxMultiplier, payoutTiers, validateLineup } from '../lib/payouts';
+import { MAX_PICKS, MIN_ENTRY, MAX_ENTRY, TOP_WIN, entryMultiplier, flexAvailable, isTiered, maxMultiplier, payoutTiers, validateLineup } from '../lib/payouts';
 import { money } from '../lib/format';
 import { haptic } from '../lib/device';
 import { Icon } from './Icon';
@@ -38,7 +38,7 @@ export function Slip({ onSubmitted }: { onSubmitted?: () => void }) {
         <h3>Your ticket is empty</h3>
         <p className="muted">
           Call <b>More</b> or <b>Less</b> on 2–{MAX_PICKS} players. Hit them all to win up to{' '}
-          <b>{maxMultiplier('power', MAX_PICKS)}×</b>.
+          <b>{TOP_WIN}×</b> with Venom lines.
         </p>
       </div>
     );

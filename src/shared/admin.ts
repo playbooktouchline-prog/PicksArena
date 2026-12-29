@@ -152,7 +152,6 @@ export function lineupError(l: Pick<HouseLineup, 'title' | 'note' | 'legs'> | un
   if (typeof l?.title !== 'string' || l.title.trim().length < 2 || l.title.length > 40) return 'Lineup name must be 2–40 characters.';
   if (l.note !== undefined && (typeof l.note !== 'string' || l.note.length > 140)) return 'Note must be 140 characters or fewer.';
   if (!Array.isArray(l.legs) || l.legs.length < LINEUP_MIN || l.legs.length > LINEUP_MAX) return `Choose ${LINEUP_MIN} to ${LINEUP_MAX} picks.`;
-  const teams = new Set<string>();
   const players = new Set<string>();
   for (const leg of l.legs) {
     const pick = data.picks.find((p) => p.id === leg?.pickId);
@@ -162,11 +161,9 @@ export function lineupError(l: Pick<HouseLineup, 'title' | 'note' | 'legs'> | un
     if (leg.direction !== 'more' && leg.direction !== 'less') return 'Choose More or Less for each pick.';
     if (leg.direction === 'less' && pick.tier && pick.tier !== 'standard') return 'Venom and Shield picks can only be More.';
     const team = game[pick.side].abbr;
-    teams.add(team);
     players.add(`${team}:${pick.playerName.trim().toLowerCase()}`);
   }
   if (players.size !== l.legs.length) return 'Use each player only once.';
-  if (teams.size < 2) return 'Choose players from at least 2 different teams.';
   return null;
 }
 
