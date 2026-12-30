@@ -412,28 +412,42 @@ export function PlayersTab({ notify, initial }: { notify: (m: string) => void; i
       {err && <p className="ticket-error">{err}</p>}
       {rows && rows.length === 0 && <p className="adm-empty">No players match.</p>}
       {rows && rows.length > 0 && (
-        <ul className="adm-rows">
-          {rows.map((r) => {
-            const flags = Object.entries(r.profile?.flags ?? {}).filter(([, v]) => v === true).map(([k]) => k);
-            return (
-              <li key={r.id} className="adm-row">
-                <div className="adm-row-main">
-                  <strong>{r.email}</strong>
-                  <span className="muted small">
-                    {r.profile?.state ?? 'no state'}, ID check {r.profile?.kyc_status ?? 'none'}, balance {usd(r.available_cents)}, last sign-in {ago(r.last_sign_in_at)}
-                    {r.operator ? ', operator' : ''}
-                    {flags.length ? `. Flags: ${flags.join(', ')}` : ''}
-                  </span>
-                </div>
-                <div className="adm-row-actions">
-                  <button type="button" className="pill-btn sm" onClick={() => setSelected(r.id)}>
-                    Open
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <table className="wpt">
+          <thead>
+            <tr>
+              <th scope="col">Email</th>
+              <th scope="col">Balance</th>
+              <th scope="col">ID check</th>
+              <th scope="col">State</th>
+              <th scope="col">Last sign-in</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const flags = Object.entries(r.profile?.flags ?? {}).filter(([, v]) => v === true).map(([k]) => k.replace(/_/g, ' '));
+              return (
+                <tr key={r.id}>
+                  <td className="wpt-main">
+                    <button type="button" className="wpt-link strong" onClick={() => setSelected(r.id)}>
+                      {r.email}
+                    </button>
+                    {r.operator && <span className="wpt-state">Admin</span>}
+                    {flags.length > 0 && <span className="wpt-state neg">{flags.join(', ')}</span>}
+                    <div className="wpt-actions">
+                      <button type="button" onClick={() => setSelected(r.id)}>
+                        Open account
+                      </button>
+                    </div>
+                  </td>
+                  <td data-label="Balance">{usd(r.available_cents)}</td>
+                  <td data-label="ID check">{r.profile?.kyc_status ?? 'none'}</td>
+                  <td data-label="State">{r.profile?.state ?? '—'}</td>
+                  <td data-label="Last sign-in">{ago(r.last_sign_in_at)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
     </section>
   );

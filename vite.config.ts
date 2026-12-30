@@ -55,7 +55,7 @@ export default defineConfig(({ mode }) => {
     devApi(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'loading.jpg', 'icons/apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'loading-wide.webp', 'loading-tall.webp', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'PicksArena',
         short_name: 'PicksArena',

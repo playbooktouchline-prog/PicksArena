@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { askConfirm, askPrompt } from '../components/NativeDialog';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { SPORTS, sportById } from '../data/sports';
 import type { AdminAction, AdminData, AdminGame, AdminPick, AdminSport, AdminTeam } from '../shared/admin';
@@ -13,6 +13,7 @@ import { LineupsTab } from './admin/Lineups';
 import { SupportTab, useSupportThreads } from './admin/Support';
 import { DepositAlert, DepositQueue, useDepositAlert, waitLevel } from './admin/Deposits';
 import { TestimonialsTab } from './admin/Testimonials';
+import { AdminShell, Views, toTab, type Tab } from './admin/Shell';
 
 /** In real-money mode the dashboard authenticates with the signed-in operator's session, checked server-side. */
 async function operatorToken(): Promise<string | null> {
@@ -213,8 +214,6 @@ function ComplianceTab({ notify }: { notify: (m: string) => void }) {
       </section>
 
       <CountriesCard c={c} busy={busy} act={act} />
-
-      <OperatorsCard notify={notify} />
 
       <section className="adm-card">
         <header className="adm-card-head">
@@ -672,7 +671,6 @@ function CreditFunds({ run }: { run: (body: Record<string, unknown>) => Promise<
 import { gameTime } from '../lib/format';
 import { Icon } from '../components/Icon';
 
-type Tab = 'overview' | 'players' | 'games' | 'picks' | 'lineups' | 'payments' | 'support' | 'testimonials' | 'compliance' | 'audit';
 type Phase = 'live' | 'upcoming' | 'final' | 'cancelled';
 
 const phaseOf = (g: AdminGame, now: number): Phase =>
@@ -745,7 +743,7 @@ function Login({ onDone }: { onDone: (pass: string, data: AdminData, storage: st
 /* Overview                                                           */
 /* ------------------------------------------------------------------ */
 
-function Overview({ data, now, go }: { data: AdminData; now: number; go: (tab: Tab, gameId?: string) => void }) {
+function Overview({ data, now, go, extra }: { data: AdminData; now: number; go: (tab: Tab, gameId?: string) => void; extra?: ReactNode }) {
   const { board } = useStore();
   const byPhase = useMemo(() => {
     const m: Record<Phase, AdminGame[]> = { live: [], upcoming: [], final: [], cancelled: [] };
@@ -786,31 +784,31 @@ function Overview({ data, now, go }: { data: AdminData; now: number; go: (tab: T
   }, [board]);
 
   return (
-    <div className="adm-stack">
-      <div className="adm-kpis">
-        <button type="button" className="adm-kpi" onClick={() => go('games')}>
-          <span className="eyebrow">Upcoming games</span>
-          <strong>{byPhase.upcoming.length}</strong>
-          <span className="sub">{byPhase.live.length} in progress</span>
-        </button>
-        <button type="button" className="adm-kpi" onClick={() => go('picks')}>
-          <span className="eyebrow">Picks on the board</span>
-          <strong>{onBoard}</strong>
-          <span className="sub">{data.picks.length} created in total</span>
-        </button>
-        <button type="button" className="adm-kpi accent" onClick={() => go('picks')}>
-          <span className="eyebrow">Live specials</span>
-          <strong>{liveSpecials}</strong>
-          <span className="sub">Featured in the Specials tab</span>
-        </button>
-        <button type="button" className={`adm-kpi ${needsResults.length ? 'warn' : ''}`} onClick={() => go('picks')}>
-          <span className="eyebrow">Awaiting results</span>
-          <strong>{needsResults.reduce((s, x) => s + x.missing, 0)}</strong>
-          <span className="sub">{needsResults.length} game{needsResults.length === 1 ? '' : 's'} need final stats</span>
-        </button>
-      </div>
+    <div className="wpa-widgets">
+        <section className="adm-card">
+          <header className="adm-card-head">
+            <h2>At a glance</h2>
+          </header>
+          <ul className="wpa-glance">
+            {(
+              [
+                ['games', 'calendar', byPhase.upcoming.length, 'upcoming games'],
+                ['games', 'flame', byPhase.live.length, 'games in progress'],
+                ['picks', 'trend', onBoard, 'picks on the board'],
+                ['picks', 'star', liveSpecials, 'live specials'],
+                ['lineups', 'ticket', data.lineups?.length ?? 0, 'house lineups'],
+                ['picks', 'edit', needsResults.reduce((s, x) => s + x.missing, 0), 'results to enter'],
+              ] as const
+            ).map(([to, icon, n, label]) => (
+              <li key={label}>
+                <button type="button" onClick={() => go(to)}>
+                  <Icon name={icon} size={17} /> <b>{n}</b> {label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-      <div className="adm-cols">
         <section className="adm-card">
           <header className="adm-card-head">
             <h2>Needs results</h2>
@@ -860,7 +858,6 @@ function Overview({ data, now, go }: { data: AdminData; now: number; go: (tab: T
             </ul>
           )}
         </section>
-      </div>
 
       <section className="adm-card">
         <header className="adm-card-head">
@@ -883,6 +880,7 @@ function Overview({ data, now, go }: { data: AdminData; now: number; go: (tab: T
           })}
         </div>
       </section>
+      {extra}
     </div>
   );
 }
@@ -1049,47 +1047,46 @@ function GamesTab({ data, now, run, busy, go }: { data: AdminData; now: number; 
         <GameForm run={run} busy={busy} />
       </div>
       <section className="adm-card">
-        <header className="adm-card-head">
-          <h2>Games</h2>
-          <select value={filter} onChange={(e) => setFilter(e.target.value as Phase | 'all')} aria-label="Filter games">
-            <option value="all">All</option>
-            <option value="live">In progress</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="final">Final</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
+        <header className="adm-card-head wrap">
+          <h2>All games</h2>
+          <Views
+            value={filter}
+            onChange={setFilter}
+            items={[{ id: 'all' as const, label: 'All', n: data.games.length }, ...(['live', 'upcoming', 'final', 'cancelled'] as Phase[]).map((p) => ({ id: p, label: PHASE_LABEL[p], n: data.games.filter((g) => phaseOf(g, now) === p).length }))]}
+          />
         </header>
         {games.length === 0 ? (
           <p className="adm-empty">No games yet.</p>
         ) : (
-          <ul className="adm-rows">
+          <table className="wpt">
+            <thead>
+              <tr>
+                <th scope="col">Game</th>
+                <th scope="col">Status</th>
+                <th scope="col">Starts</th>
+                <th scope="col">Picks</th>
+              </tr>
+            </thead>
+            <tbody>
             {games.map((g) => {
               const phase = phaseOf(g, now);
               const count = data.picks.filter((p) => p.gameId === g.id).length;
               return (
-                <li key={g.id} className="adm-row">
-                  <div className="adm-row-main">
+                <tr key={g.id}>
+                  <td className="wpt-main">
                     <Matchup g={g} />
                     <span className="muted small">
                       {g.away.name} at {g.home.name}
                     </span>
-                    <span className="small">
-                      <span className={`phase ${phase}`}>{PHASE_LABEL[phase]}</span> · {gameTime(g.startsAt, now)}
-                    </span>
-                  </div>
-                  <div className="adm-row-actions">
-                    <button type="button" className="adm-count" onClick={() => go('picks', g.id)}>
-                      {count} pick{count === 1 ? '' : 's'}
-                    </button>
+                  <div className="wpt-actions">
                     {g.status === 'scheduled' && phase === 'live' && (
-                      <button type="button" className="pill-btn sm" disabled={busy} onClick={() => run({ action: 'updateGame', id: g.id, patch: { status: 'final' } })}>
+                      <button type="button" disabled={busy} onClick={() => run({ action: 'updateGame', id: g.id, patch: { status: 'final' } })}>
                         Mark final
                       </button>
                     )}
                     {g.status === 'scheduled' && (
                       <button
                         type="button"
-                        className="ghost-sm"
                         disabled={busy}
                         onClick={async () =>
                           (await askConfirm({ title: `Cancel ${g.away.abbr} @ ${g.home.abbr}?`, message: 'Its picks leave the board and entries on it are refunded or re-priced.', confirmLabel: 'Cancel game', cancelLabel: 'Keep', destructive: true })) &&
@@ -1100,27 +1097,37 @@ function GamesTab({ data, now, run, busy, go }: { data: AdminData; now: number; 
                       </button>
                     )}
                     {g.status !== 'scheduled' && (
-                      <button type="button" className="ghost-sm" disabled={busy} onClick={() => run({ action: 'updateGame', id: g.id, patch: { status: 'scheduled' } })}>
+                      <button type="button" disabled={busy} onClick={() => run({ action: 'updateGame', id: g.id, patch: { status: 'scheduled' } })}>
                         Reopen
                       </button>
                     )}
                     <button
                       type="button"
-                      className="icon-btn danger"
-                      aria-label="Delete game"
+                      className="danger"
                       disabled={busy}
                       onClick={async () =>
                         (await askConfirm({ title: `Delete ${g.away.abbr} @ ${g.home.abbr}?`, message: `This also deletes its ${count} pick${count === 1 ? '' : 's'}.`, confirmLabel: 'Delete', destructive: true })) &&
                         run({ action: 'deleteGame', id: g.id })
                       }
                     >
-                      <Icon name="trash" size={16} />
+                      Delete
                     </button>
                   </div>
-                </li>
+                  </td>
+                  <td data-label="Status">
+                    <span className={`phase ${phase}`}>{PHASE_LABEL[phase]}</span>
+                  </td>
+                  <td data-label="Starts">{gameTime(g.startsAt, now)}</td>
+                  <td data-label="Picks">
+                    <button type="button" className="wpt-link" onClick={() => go('picks', g.id)}>
+                      {count} pick{count === 1 ? '' : 's'}
+                    </button>
+                  </td>
+                </tr>
               );
             })}
-          </ul>
+            </tbody>
+          </table>
         )}
       </section>
     </div>
@@ -1342,9 +1349,10 @@ function ResultInput({ pick, busy, run }: { pick: AdminPick; busy: boolean; run:
 
 function PicksTab({ data, now, run, busy, gameFilter, setGameFilter }: { data: AdminData; now: number; run: (a: AdminAction) => Promise<boolean>; busy: boolean; gameFilter: string | null; setGameFilter: (g: string | null) => void }) {
   const games = new Map(data.games.map((g) => [g.id, g]));
-  const [onlySpecial, setOnlySpecial] = useState(false);
-  const picks = [...data.picks]
-    .filter((p) => (!gameFilter || p.gameId === gameFilter) && (!onlySpecial || p.special))
+  const [view, setView] = useState<'all' | 'special' | 'hidden'>('all');
+  const inGame = data.picks.filter((p) => !gameFilter || p.gameId === gameFilter);
+  const picks = inGame
+    .filter((p) => (view === 'all' || (view === 'special' ? p.special : !p.active)))
     .sort((a, b) => (games.get(a.gameId)?.startsAt ?? 0) - (games.get(b.gameId)?.startsAt ?? 0) || b.createdAt - a.createdAt);
 
   return (
@@ -1352,7 +1360,7 @@ function PicksTab({ data, now, run, busy, gameFilter, setGameFilter }: { data: A
       <PickForm data={data} now={now} run={run} busy={busy} presetGame={gameFilter} />
       <section className="adm-card">
         <header className="adm-card-head wrap">
-          <h2>Picks</h2>
+          <h2>All picks</h2>
           <div className="adm-filters">
             <select value={gameFilter ?? ''} onChange={(e) => setGameFilter(e.target.value || null)} aria-label="Filter by game">
               <option value="">All games</option>
@@ -1362,15 +1370,30 @@ function PicksTab({ data, now, run, busy, gameFilter, setGameFilter }: { data: A
                 </option>
               ))}
             </select>
-            <button type="button" className={`chip ${onlySpecial ? 'on' : ''}`} onClick={() => setOnlySpecial((s) => !s)}>
-              <Icon name="star" size={13} strokeWidth={2.5} /> Specials
-            </button>
+            <Views
+              value={view}
+              onChange={setView}
+              items={[
+                { id: 'all', label: 'All', n: inGame.length },
+                { id: 'special', label: 'Specials', n: inGame.filter((p) => p.special).length },
+                { id: 'hidden', label: 'Hidden', n: inGame.filter((p) => !p.active).length },
+              ]}
+            />
           </div>
         </header>
         {picks.length === 0 ? (
           <p className="adm-empty">No picks yet.</p>
         ) : (
-          <ul className="adm-rows">
+          <table className="wpt">
+            <thead>
+              <tr>
+                <th scope="col">Player</th>
+                <th scope="col">Line</th>
+                <th scope="col">Game</th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody>
             {picks.map((p) => {
               const g = games.get(p.gameId);
               if (!g) return null;
@@ -1378,8 +1401,8 @@ function PicksTab({ data, now, run, busy, gameFilter, setGameFilter }: { data: A
               const started = g.startsAt <= now || g.status === 'final';
               const res = p.actual === undefined ? null : p.actual > p.line ? 'more' : 'less';
               return (
-                <li key={p.id} className={`adm-row pick-row ${p.active ? '' : 'inactive'}`}>
-                  <div className="adm-row-main">
+                <tr key={p.id} className={p.active ? '' : 'inactive'}>
+                  <td className="wpt-main">
                     <span className="pick-title">
                       <span className="swatch" style={{ background: team.color }} />
                       <strong>{p.playerName}</strong>
@@ -1387,29 +1410,14 @@ function PicksTab({ data, now, run, busy, gameFilter, setGameFilter }: { data: A
                         {team.abbr} {p.position}
                         {p.number !== undefined ? ` #${p.number}` : ''}
                       </span>
-                    </span>
-                    <span className="pick-line">
-                      <b>{p.line}</b> {p.statType}
-                      {p.tier && p.tier !== 'standard' && (
-                        <span className={`flag flag-${p.tier} adm-tier`}>
-                          {p.tier === 'venom' ? 'Venom' : 'Shield'} ×{p.payoutFactor}
-                        </span>
-                      )}
-                      <span className="muted small"> · {g.away.abbr} @ {g.home.abbr}</span>
+                      {p.special && <span className="wpt-state">Special</span>}
+                      {!p.active && <span className="wpt-state">Hidden</span>}
                     </span>
                     {p.note && <span className="muted small pick-note">“{p.note}”</span>}
-                    {res && (
-                      <span className={`res-tag ${res}`}>
-                        Final {p.actual} · {res === 'more' ? 'More' : 'Less'} wins
-                      </span>
-                    )}
-                  </div>
-                  <div className="adm-row-actions">
-                    {(started || p.actual !== undefined) && g.status !== 'cancelled' && <ResultInput pick={p} busy={busy} run={run} />}
+                  <div className="wpt-actions">
                     {p.actual === undefined && g.status === 'scheduled' && (
                       <button
                         type="button"
-                        className="icon-btn"
                         aria-label={`Change the line for ${p.playerName}`}
                         disabled={busy}
                         onClick={async () => {
@@ -1417,45 +1425,63 @@ function PicksTab({ data, now, run, busy, gameFilter, setGameFilter }: { data: A
                           if (v !== null && v.trim() !== '' && Number(v) !== p.line) run({ action: 'updatePick', id: p.id, patch: { line: Number(v) } });
                         }}
                       >
-                        <Icon name="edit" size={16} />
+                        Edit line
                       </button>
                     )}
                     <button
                       type="button"
-                      className={`icon-btn ${p.special ? 'starred' : ''}`}
-                      aria-label={p.special ? 'Remove from specials' : 'Make special'}
-                      aria-pressed={p.special}
                       disabled={busy}
                       onClick={() => run({ action: 'updatePick', id: p.id, patch: { special: !p.special } })}
                     >
-                      <Icon name="star" size={17} strokeWidth={2.25} />
+                      {p.special ? 'Remove from specials' : 'Make special'}
                     </button>
                     <button
                       type="button"
-                      className="icon-btn"
-                      aria-label={p.active ? 'Hide from players' : 'Show to players'}
-                      aria-pressed={!p.active}
                       disabled={busy}
                       onClick={() => run({ action: 'updatePick', id: p.id, patch: { active: !p.active } })}
                     >
-                      <Icon name={p.active ? 'eye' : 'eyeOff'} size={17} />
+                      {p.active ? 'Hide' : 'Show'}
                     </button>
                     <button
                       type="button"
-                      className="icon-btn danger"
-                      aria-label="Delete pick"
+                      className="danger"
                       disabled={busy}
                       onClick={async () =>
                         (await askConfirm({ title: `Delete ${p.playerName} ${p.line} ${p.statType}?`, confirmLabel: 'Delete', destructive: true })) && run({ action: 'deletePick', id: p.id })
                       }
                     >
-                      <Icon name="trash" size={16} />
+                      Delete
                     </button>
                   </div>
-                </li>
+                  </td>
+                  <td data-label="Line">
+                    <span className="pick-line">
+                      <b>{p.line}</b> {p.statType}
+                      {p.tier && p.tier !== 'standard' && (
+                        <span className={`flag flag-${p.tier} adm-tier`}>
+                          {p.tier === 'venom' ? 'Venom' : 'Shield'} ×{p.payoutFactor}
+                        </span>
+                      )}
+                    </span>
+                  </td>
+                  <td data-label="Game">
+                    {g.away.abbr} @ {g.home.abbr}
+                    <br />
+                    <span className="muted small">{gameTime(g.startsAt, now)}</span>
+                  </td>
+                  <td data-label="Result">
+                    {(started || p.actual !== undefined) && g.status !== 'cancelled' ? <ResultInput pick={p} busy={busy} run={run} /> : <span className="muted small">Not started</span>}
+                    {res && (
+                      <span className={`res-tag ${res}`}>
+                        Final {p.actual} · {res === 'more' ? 'More' : 'Less'} wins
+                      </span>
+                    )}
+                  </td>
+                </tr>
               );
             })}
-          </ul>
+            </tbody>
+          </table>
         )}
       </section>
     </div>
@@ -1467,7 +1493,8 @@ function PicksTab({ data, now, run, busy, gameFilter, setGameFilter }: { data: A
 /* ------------------------------------------------------------------ */
 
 export function Admin() {
-  const { now, setAdminData, notify, session } = useStore();
+  const { now, setAdminData, notify, session, signOut } = useStore();
+  const { key: visit } = useLocation();
   const [pass, setPass] = useState<string | null>(REAL_MONEY ? null : savedPassword);
   const [data, setData] = useState<AdminData>(EMPTY_DATA);
   const [storage, setStorage] = useState<string>('');
@@ -1476,7 +1503,7 @@ export function Admin() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [params, setParams] = useSearchParams();
-  const tab = ([...['overview', 'games', 'picks', 'lineups'], ...(REAL_MONEY ? ['players', 'payments', 'support', 'testimonials', 'compliance', 'audit'] : [])].includes(params.get('tab') ?? '') ? params.get('tab') : 'overview') as Tab;
+  const tab = toTab(params.get('tab'));
   const gameFilter = params.get('game');
   const support = useSupportThreads(REAL_MONEY && !!pass);
   const deposits = useDepositAlert(REAL_MONEY && !!pass);
@@ -1612,46 +1639,26 @@ export function Admin() {
       />
     );
 
-  return (
-    <div className="page admin">
-      <header className="page-head adm-head">
-        <div>
-          <p className="eyebrow">
-            <Icon name="shield" size={12} strokeWidth={2.5} /> Admin dashboard
-          </p>
-          <h1>House control</h1>
-        </div>
-        <div className="adm-head-actions">
-          <Link to="/board?sport=SPECIALS" className="ghost-sm">
-            View as player
-          </Link>
-          {!REAL_MONEY && (
-          <button
-            type="button"
-            className="ghost-sm"
-            onClick={() => {
-              rememberPassword(null);
-              setPass(null);
-            }}
-          >
-            <Icon name="logout" size={15} /> Sign out
-          </button>
-          )}
-        </div>
-      </header>
+  const unread = support.threads?.filter((x) => x.operator_unread).length ?? 0;
 
+  return (
+    <AdminShell
+      tab={tab}
+      go={go}
+      email={session?.email ?? undefined}
+      onSignOut={() => {
+        if (REAL_MONEY) return void signOut();
+        rememberPassword(null);
+        setPass(null);
+      }}
+      badges={{
+        payments: { n: deposits.count, level: waitLevel(deposits.oldest), label: `${deposits.count} deposit${deposits.count === 1 ? '' : 's'} waiting` },
+        support: { n: unread, label: `${unread} new message${unread === 1 ? '' : 's'}` },
+      }}
+    >
       {storage === 'file' && (
         <p className="adm-banner">Local development mode: data is saved to <code>.data/admin.json</code> on this machine.</p>
       )}
-
-      <div className="seg seg-tabs adm-tabs" role="tablist">
-        {(['overview', ...(REAL_MONEY ? ['players'] : []), 'games', 'picks', 'lineups', ...(REAL_MONEY ? ['payments', 'support', 'testimonials', 'compliance', 'audit'] : [])] as Tab[]).map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => go(t)}>
-            {t === 'overview' ? 'Overview' : t === 'players' ? 'Players' : t === 'games' ? 'Games' : t === 'picks' ? 'Picks' : t === 'lineups' ? 'Lineups' : t === 'payments' ? 'Payments' : t === 'support' ? 'Support' : t === 'testimonials' ? 'Testimonials' : t === 'compliance' ? 'Compliance' : 'Activity log'}
-            <span className={`cnt ${t === 'payments' && deposits.count ? `due ${waitLevel(deposits.oldest)}` : ''}`}>{t === 'payments' ? deposits.count || '' : t === 'games' ? data.games.length : t === 'picks' ? data.picks.length : t === 'lineups' ? data.lineups?.length ?? 0 : t === 'support' ? support.threads?.filter((x) => x.operator_unread).length || '' : ''}</span>
-          </button>
-        ))}
-      </div>
 
       {error && (
         <p className="ticket-error adm-error" role="alert">
@@ -1664,19 +1671,15 @@ export function Admin() {
 
       {tab !== 'payments' && <DepositAlert {...deposits} open={() => go('payments')} />}
 
-      {storage === 'supabase' && (
+      {storage === 'supabase' && (tab === 'games' || tab === 'picks') && (
         <p className="adm-banner">Real money: games and lines are live in the database. Posting a final stat settles players’ entries and pays out from the ledger. Results can’t be changed once posted.</p>
       )}
-      {tab === 'overview' && <Overview data={data} now={now} go={go} />}
-      {tab === 'overview' && REAL_MONEY && (
-        <div style={{ marginTop: 14 }}>
-          <CreditFunds run={(body) => run(body as unknown as AdminAction)} />
-        </div>
-      )}
+      {tab === 'overview' && <Overview data={data} now={now} go={go} extra={REAL_MONEY && <CreditFunds run={(body) => run(body as unknown as AdminAction)} />} />}
       {tab === 'compliance' && REAL_MONEY && <ComplianceTab notify={notify} />}
       {tab === 'payments' && REAL_MONEY && <PaymentsTab notify={notify} refreshKey={`${deposits.count}:${deposits.oldest}`} onChange={deposits.load} />}
       {tab === 'audit' && REAL_MONEY && <AuditTab />}
-      {tab === 'players' && REAL_MONEY && <PlayersTab notify={notify} initial={params.get('player')} />}
+      {tab === 'admins' && REAL_MONEY && <OperatorsCard notify={notify} />}
+      {tab === 'players' && REAL_MONEY && <PlayersTab key={visit} notify={notify} initial={params.get('player')} />}
       {tab === 'support' && REAL_MONEY && <SupportTab {...support} openPlayer={(id) => setParams({ tab: 'players', player: id })} />}
       {tab === 'testimonials' && REAL_MONEY && <TestimonialsTab notify={notify} />}
       {tab === 'games' && <GamesTab data={data} now={now} run={run} busy={busy} go={go} />}
@@ -1691,6 +1694,6 @@ export function Admin() {
           setGameFilter={(g) => setParams(g ? { tab: 'picks', game: g } : { tab: 'picks' })}
         />
       )}
-    </div>
+    </AdminShell>
   );
 }
