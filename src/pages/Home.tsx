@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store';
-import { SPORTS } from '../data/sports';
 import { PLAY_SPORTS, REAL_MONEY } from '../lib/supabase';
 import type { Direction, Projection, SportId } from '../types';
 import { Icon } from '../components/Icon';
@@ -9,7 +8,7 @@ import { ScoresRail } from '../components/Scores';
 import { HeroDeck } from '../components/HeroDeck';
 import { HouseLineups } from '../components/HouseLineups';
 import { Testimonials } from '../components/Testimonials';
-import { ArenaArt, BallArt, HelmetsArt, HoopsArt, JerseyArt, NewBadge, ShieldArt, VenomArt } from '../components/Art';
+import { HelmetsArt, HoopsArt, JerseyArt, NewBadge, ShieldArt, VenomArt } from '../components/Art';
 import { FLEX_TABLE, MAX_PICKS, MIN_ENTRY, POWER_TABLE, TOP_WIN, entryMultiplier } from '../lib/payouts';
 import { countdown, gameTime, money } from '../lib/format';
 import { haptic, useInstallPrompt } from '../lib/device';
@@ -171,57 +170,6 @@ function PromoCard({ title, sub, cta, to, art }: { title: string; sub: string; c
   );
 }
 
-/** Drawn phone showing the live board. */
-function PhonePreview({ lines }: { lines: Projection[] }) {
-  if (lines.length < 2) return <div className="phone phone-empty" aria-hidden />;
-  const calls: Direction[] = ['more', 'less', 'more'];
-  const mult = entryMultiplier(lines);
-  return (
-    <div className="phone" role="img" aria-label={`The app: a ${lines.length}-pick ticket paying ${mult} times the entry`}>
-      <div className="phone-screen" aria-hidden>
-        <div className="ph-status">
-          <span>9:41</span>
-          <span className="ph-island" />
-          <span className="ph-bal">{money(100)}</span>
-        </div>
-        <p className="ph-title">{SPORTS.find((x) => x.id === lines[0].player.sport)?.label ?? lines[0].player.sport} board</p>
-        <ul className="ph-rows">
-          {lines.map((p, i) => (
-            <li key={p.id} className="ph-row" style={{ '--team': p.player.team.color } as CSSProperties}>
-              <div className="ph-head">
-                <span>
-                  <i className="pc-dot" />
-                  {p.player.team.abbr} · {p.player.position}
-                </span>
-                <span>{p.opponent.abbr}</span>
-              </div>
-              <div className="ph-body">
-                <strong>{p.player.name}</strong>
-                <span className="ph-line">
-                  <b>{p.line}</b>
-                  <small>{p.statType}</small>
-                </span>
-              </div>
-              <div className="ph-pick">
-                <span className={calls[i] === 'less' ? 'on less' : ''}>Less</span>
-                <span className={calls[i] === 'more' ? 'on more' : ''}>More</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <div className="ph-ticket">
-          <span className="ph-count">{lines.length}</span>
-          <span className="ph-tt">
-            <strong>Power Play</strong>
-            <small>{mult}× if all hit</small>
-          </span>
-          <span className="ph-pay">{money(10 * mult)}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* =========================================================
    Data helpers
    ========================================================= */
@@ -364,7 +312,7 @@ function HowToPlay() {
   );
 }
 
-function Everything({ lines }: { lines: Projection[] }) {
+function Everything() {
   const sports = PLAY_SPORTS.map((s) => s.label);
   return (
     <section className="x-every" aria-labelledby="every-title">
@@ -373,7 +321,7 @@ function Everything({ lines }: { lines: Projection[] }) {
           <Split lines={[{ text: 'Every stat.' }, { text: 'Every night.' }, { text: 'More or less?', accent: true }]} />
         </h2>
         <p className="x-lead" data-reveal>
-          {sports.join(', ')}. Points, yards, strikeouts, shots and more.
+          {sports.join(', ')}. Points, yards, rebounds, touchdowns and more.
         </p>
         <div className="x-actions" data-reveal>
           <Link to="/board" className="x-btn primary">
@@ -381,17 +329,11 @@ function Everything({ lines }: { lines: Projection[] }) {
           </Link>
         </div>
       </div>
-      <div className="xe-visual" data-reveal>
-        <div className="xe-photo" aria-hidden>
-          <ArenaArt />
-        </div>
-        <PhonePreview lines={lines} />
-        <div className="xe-balls" aria-hidden>
-          <BallArt kind="basketball" />
-          <BallArt kind="football" />
-          <BallArt kind="baseball" />
-          <BallArt kind="soccer" />
-        </div>
+      <div className="xe-pics" data-reveal>
+        <img src="/home/real-football.webp" alt="A football helmet and ball on the grass" width={700} height={840} loading="lazy" />
+        <img src="/home/real-basketball.webp" alt="A black basketball with glowing green seams" width={600} height={622} loading="lazy" />
+        <img src="/home/real-jersey.webp" alt="A green Los Angeles number 77 jersey" width={600} height={626} loading="lazy" />
+        <img src="/home/real-helmets.webp" alt="Seattle and New England helmets face to face" width={1100} height={584} loading="lazy" />
       </div>
     </section>
   );
@@ -611,7 +553,6 @@ export function Home() {
   const install = useInstallPrompt();
   const root = useRef<HTMLDivElement>(null);
   const up = useMemo(() => upcoming(board, now), [board, now]);
-  const phoneLines = useMemo(() => spread(up, 3, (p) => !p.tier && p.player.sport === (up[0]?.player.sport ?? 'NBA')), [up]);
   const venomLine = useMemo(() => up.find((p) => p.tier === 'venom'), [up]);
   const shieldLine = useMemo(() => up.find((p) => p.tier === 'shield'), [up]);
 
@@ -644,7 +585,7 @@ export function Home() {
 
       <Band label="New" text="Venom lines: harder calls, bigger payouts" cta="Try Venom" to="/board" tone="lime" />
 
-      <Everything lines={phoneLines} />
+      <Everything />
 
       <Popular board={board} now={now} />
 
