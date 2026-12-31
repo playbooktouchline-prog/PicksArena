@@ -3,6 +3,7 @@ import type { Direction, Entry, Pick, PlayType, Projection } from './types';
 import { generateBoard } from './data/generate';
 import { MAX_PICKS, entryMultiplier, flexAvailable, isTiered, maxMultiplier, validateLineup } from './lib/payouts';
 import { money } from './lib/format';
+import { disablePush } from './lib/push';
 import { fullyResulted, settleEntry } from './lib/simulate';
 import { EMPTY_DATA, type AdminData } from './shared/admin';
 import { adminActuals, adminProjections } from './lib/adminBoard';
@@ -173,6 +174,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [refreshAccount]);
 
   const signOut = useCallback(async () => {
+    await disablePush(false); // the next person on this phone must not get this account's alerts
     await supabase?.auth.signOut();
     await refreshAccount();
   }, [refreshAccount]);

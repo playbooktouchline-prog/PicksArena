@@ -75,6 +75,9 @@ export default defineConfig(({ mode }) => {
         shortcuts: [{ name: 'My Lineups', url: '/lineups' }],
       },
       workbox: {
+        // Notifications: shows them and opens the right page when tapped.
+        importScripts: ['push-sw.js'],
+        globIgnores: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],

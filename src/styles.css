@@ -2990,3 +2990,31 @@ html.wpa-on .toast { left: 50%; }
   .wpa .cta { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .wpa-menu { transition: none; } }
+
+/* Install and notification pop-up on phones (src/components/AppPrompt.tsx) */
+.ap {
+  position: fixed; z-index: 58; inset: auto calc(10px + var(--safe-r)) calc(var(--tabbar-h) + var(--safe-b) + 10px) calc(10px + var(--safe-l));
+  display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; max-width: 440px; margin-inline: auto; padding: 16px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 18px; box-shadow: 0 18px 48px rgb(0 0 0 / 0.65);
+  animation: ap-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.ap > :not(img, .ap-text) { grid-column: 1 / -1; }
+.ap > img { border-radius: 11px; }
+.ap h2 { font-size: 17px; font-weight: 700; line-height: 1.3; }
+.ap-text p { margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.ap-steps { display: grid; gap: 8px; margin: 0; padding: 12px 12px 12px 32px; border-radius: 12px; background: var(--surface-2); font-size: 14px; line-height: 1.45; }
+.ap-steps svg { margin: 0 4px; vertical-align: -3px; color: var(--volt); }
+.ap-error { font-size: 14px; line-height: 1.4; color: var(--miss); }
+.ap-actions { display: flex; gap: 8px; }
+.ap-actions button { flex: 1; min-height: 46px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+.ap-later { background: var(--surface-2); color: var(--ink); }
+.ap-yes { background: var(--volt); color: var(--on-volt); }
+.ap-yes:disabled { opacity: 0.6; }
+.ap-never { min-height: 32px; font-size: 13px; color: var(--muted); }
+@keyframes ap-in { from { transform: translateY(24px); opacity: 0; } }
+@media (min-width: 960px) { .ap { bottom: 24px; } }
+@media (prefers-reduced-motion: reduce) { .ap { animation: none; } }
+.switch input:checked + .switch-ui::after { background: var(--on-volt); }
+.push-switches { display: grid; gap: 12px; }
+.row-card.push-card { display: block; }
+.push-send { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

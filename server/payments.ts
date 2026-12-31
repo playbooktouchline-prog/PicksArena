@@ -4,6 +4,7 @@ import { GEO_MESSAGES, checkLocation } from './geo.js';
 import { loadProfile, recordDevice, requirePlayer } from './rm.js';
 import { pendingDeposits } from './console.js';
 import { choosePayType, payTypes } from './community.js';
+import { notifyAdmins, notifyPayment } from './push.js';
 import type { PayType } from '../src/shared/community.js';
 
 /**
@@ -291,6 +292,8 @@ export async function webhookPOST(req: Request) {
     // A database error makes the processor retry; a duplicate retry is a no-op.
     if (error) return json({ error: 'processing failed', eventId: e.eventId }, /duplicate key/.test(error.message) ? 200 : 500);
     results.push({ eventId: e.eventId, result: data as string });
+    if (data === 'awaiting_confirmation')
+      await notifyAdmins({ title: 'Deposit to confirm', body: `A player paid ${(Number(e.amountCents) / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })} and is waiting for it.`, url: '/admin?tab=payments' });
   }
   return json({ received: true, results });
 }
@@ -432,11 +435,13 @@ export async function reviewDeposit(paymentId: string, decision: string, reason:
     const known = REVIEW_ERRORS.find(([re]) => re.test(error.message));
     throw known ? new PaymentsOperatorError(known[1]) : new Error(error.message);
   }
+  if (decision === 'confirm' || decision === 'reject') await notifyPayment(paymentId, `deposit.${decision}`);
 }
 
 export async function reviewWithdrawal(paymentId: string, approve: boolean, reason: string | undefined, by: string) {
   const { data: pay, error } = await db().rpc('review_withdrawal', { p_payment: paymentId, p_approve: approve, p_reason: reason ?? null, p_by: by });
   if (error) throw new PaymentsOperatorError(/already_reviewed/.test(error.message) ? 'That withdrawal was already reviewed.' : error.message);
+  await notifyPayment(paymentId, approve ? 'withdrawal.approve' : 'withdrawal.reject');
   if (!approve) return;
   const provider = providers[pay.provider as string];
   if (!provider) throw new PaymentsOperatorError(`No payout connection for ${pay.provider}. The withdrawal is approved; pay it out manually.`);

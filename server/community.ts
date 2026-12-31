@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { MEDIA, MESSAGE_MAX, PAY_TYPES, QUOTE_MAX, mediaError, type MediaKind, type PayType, type PayTypeRow, type SupportMessage, type SupportThread, type SupportView, type Testimonial } from '../src/shared/community.js';
 import { clientIp } from './geo.js';
+import { notifyAdmins, notifyUser } from './push.js';
 import { db, playerFrom, rateLimit, supabaseConfigured } from './supabase.js';
 
 /** Support chat, testimonials and payment type switches (migration …000011). */
@@ -100,6 +101,8 @@ export async function supportPOST(req: Request): Promise<Response> {
 
     let t = await findThread(req, user?.id ?? null);
     let token: string | undefined;
+    // One alert per unread conversation, not one per message.
+    const alert = !t?.operator_unread;
     if (!t) {
       let row: Record<string, unknown>;
       if (user) row = { user_id: user.id };
@@ -117,6 +120,7 @@ export async function supportPOST(req: Request): Promise<Response> {
       else t = data as ThreadRow;
     }
     await addMessage(t!.id, message, null);
+    if (alert) await notifyAdmins({ title: 'New support message', body: `A ${user ? 'player' : 'visitor'} needs help.`, url: '/admin?tab=support' });
     return json({ status: 'open', unread: false, messages: await messagesOf(t!.id), token } satisfies SupportView);
   } catch (e) {
     return e instanceof CommunityError ? json({ error: e.message }, 422) : json({ error: UNAVAILABLE }, 503);
@@ -152,7 +156,11 @@ export async function supportThread(id: string): Promise<{ messages: SupportMess
 export async function supportAction(b: { action: string; threadId?: unknown; message?: unknown; status?: unknown }, by: string) {
   const id = String(b.threadId ?? '');
   if (!UUID.test(id)) throw new CommunityError('Conversation not found.');
-  if (b.action === 'supportReply') return addMessage(id, cleanMessage(b.message), by);
+  if (b.action === 'supportReply') {
+    await addMessage(id, cleanMessage(b.message), by);
+    const { data } = await db().from('support_threads').select('user_id').eq('id', id).maybeSingle();
+    return notifyUser(data?.user_id as string | null, { title: 'Support replied', body: 'Open the app to read the message.', url: '/account?support=1' });
+  }
   if (b.status !== 'open' && b.status !== 'closed') throw new CommunityError('Choose open or closed.');
   const { error } = await db().from('support_threads').update({ status: b.status, operator_unread: false }).eq('id', id);
   if (error) throw new Error(error.message);

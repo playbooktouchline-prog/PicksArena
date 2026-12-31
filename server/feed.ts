@@ -1,4 +1,5 @@
 import { scoreboard, leagueGames, team, type FeedGame, type Scoreboard } from './sportsdb.js';
+import { notifySettled } from './push.js';
 import { db, supabaseConfigured } from './supabase.js';
 
 /**
@@ -122,6 +123,7 @@ export async function maybeSync(force = false): Promise<{ ran: boolean; result?:
   try {
     const result = await syncGames();
     await db().from('feed_state').update({ last_ok: new Date().toISOString(), last_result: result, last_error: null }).eq('key', 'thesportsdb');
+    if (result.voided) await notifySettled(); // a cancelled game refunds or re-prices its lineups
     return { ran: true, result };
   } catch (e) {
     const msg = (e as Error).message;

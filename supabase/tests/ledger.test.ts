@@ -92,7 +92,7 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
     await admin.end();
     db = new pg.Pool({ host: HOST, port: PORT, user: USER, database: DB, max: 6 });
     await db.query(read('tests/supabase_shim.sql'));
-    for (const m of ['20261119000001_ledger_and_entries', '20261119000002_slate_details', '20261120000003_compliance_gates', '20261121000004_payments', '20261122000005_responsible_gaming_audit', '20261122000006_limit_usage_checkout_window', '20261123000007_operator_console', '20261124000008_venom_shield_and_countries', '20261124000009_feed_state', '20261228000010_raise_deposit_maximum', '20261228000011_support_testimonials_pay_types', '20261229000012_admin_confirmed_deposits', '20261229000013_same_team_picks_and_visitor_support'])
+    for (const m of ['20261119000001_ledger_and_entries', '20261119000002_slate_details', '20261120000003_compliance_gates', '20261121000004_payments', '20261122000005_responsible_gaming_audit', '20261122000006_limit_usage_checkout_window', '20261123000007_operator_console', '20261124000008_venom_shield_and_countries', '20261124000009_feed_state', '20261228000010_raise_deposit_maximum', '20261228000011_support_testimonials_pay_types', '20261229000012_admin_confirmed_deposits', '20261229000013_same_team_picks_and_visitor_support', '20261231000014_push_notifications'])
       await db.query(read(`migrations/${m}.sql`));
     await db.query(`update public.jurisdictions set enabled = true where state in ('NJ', 'PA')`);
   });
@@ -178,6 +178,26 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
     it('keeps a visitor\'s support chat without an email, but never without their key', async () => {
       await q(`insert into public.support_threads (guest_secret_hash) values ('h')`);
       await expect(q(`insert into public.support_threads (guest_email) values ('a@test.local')`)).rejects.toThrow(/support_threads_check/);
+    });
+
+    it('keeps phone addresses and the notification key away from players', async () => {
+      const u = await user();
+      await q(`insert into public.push_subscriptions (endpoint, user_id, p256dh, auth) values ('https://push.test/' || $1, $1::uuid, 'k', 'a')`, [u]);
+      const c = await db.connect();
+      try {
+        for (const role of ['anon', 'authenticated'])
+          for (const t of ['push_subscriptions', 'push_sent', 'push_keys']) {
+            await c.query('begin');
+            await c.query(`set local role ${role}`);
+            await expect(c.query(`select * from public.${t}`)).rejects.toThrow(/permission denied/);
+            await c.query('rollback');
+          }
+      } finally {
+        c.release();
+      }
+      await q(`insert into public.push_keys (public_key, private_jwk) values ('a', '{}')`);
+      await expect(q(`insert into public.push_keys (public_key, private_jwk) values ('b', '{}')`)).rejects.toMatchObject({ code: '23505' });
+      await q('delete from auth.users where id = $1', [(await one<{ id: string }>(`insert into auth.users (email) values ('gone@test.local') returning id`))!.id]);
     });
 
     it('enforces pick rules on the server', async () => {

@@ -5,7 +5,7 @@ import { REAL_MONEY } from '../../lib/supabase';
 
 /** The dashboard's frame: a slim top bar, a side menu and the page, laid out like WordPress admin. */
 
-export type Tab = 'overview' | 'players' | 'games' | 'picks' | 'lineups' | 'payments' | 'support' | 'testimonials' | 'compliance' | 'admins' | 'audit';
+export type Tab = 'overview' | 'players' | 'games' | 'picks' | 'lineups' | 'payments' | 'support' | 'notifications' | 'testimonials' | 'compliance' | 'admins' | 'audit';
 
 /** One list for the menu, the page titles and which tabs exist. `gap` starts a new group in the menu. */
 const PAGES: { id: Tab; label: string; icon: IconName; hint: string; live?: boolean; gap?: boolean }[] = [
@@ -16,6 +16,7 @@ const PAGES: { id: Tab; label: string; icon: IconName; hint: string; live?: bool
   { id: 'players', label: 'Players', icon: 'user', hint: 'Accounts, balances and activity.', live: true, gap: true },
   { id: 'payments', label: 'Payments', icon: 'bolt', hint: 'Deposits, withdrawals and payment types.', live: true },
   { id: 'support', label: 'Support', icon: 'chat', hint: 'Messages from players and visitors.', live: true },
+  { id: 'notifications', label: 'Notifications', icon: 'phone', hint: 'Send a message to players’ phones, and get your own alerts.', live: true },
   { id: 'testimonials', label: 'Testimonials', icon: 'star', hint: 'Reviews shown on the homepage.', live: true, gap: true },
   { id: 'compliance', label: 'Compliance', icon: 'shield', hint: 'Identity checks and where people can play.', live: true, gap: true },
   { id: 'admins', label: 'Admins', icon: 'home', hint: 'Who can open this dashboard.', live: true },

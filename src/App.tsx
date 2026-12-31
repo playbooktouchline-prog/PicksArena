@@ -16,6 +16,7 @@ import { SandboxCheckout } from './pages/SandboxCheckout';
 import { ResponsibleGaming } from './pages/ResponsibleGaming';
 import { ExclusionBanner, RealityCheck } from './components/RealityCheck';
 import { SupportChat } from './components/SupportChat';
+import { AppPrompt } from './components/AppPrompt';
 import { emailLink } from './lib/supabase';
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
@@ -183,6 +184,7 @@ export default function App() {
       <TabBar />
       <RealityCheck />
       <SupportChat />
+      <AppPrompt />
       <DialogHost />
       {toast && (
         <div className="toast" role="status" key={toast}>

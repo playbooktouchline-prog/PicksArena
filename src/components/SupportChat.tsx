@@ -33,7 +33,7 @@ export function MessageList({ messages, mine }: { messages: SupportView['message
 /** Customer support chat, on every page except the dashboard. Works signed out too. */
 export function SupportChat() {
   const { realMoney, session } = useStore();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<SupportView | null>(null);
   const [text, setText] = useState('');
@@ -70,6 +70,11 @@ export function SupportChat() {
     window.addEventListener(OPEN, show);
     return () => window.removeEventListener(OPEN, show);
   }, []);
+
+  // A tapped notification about a reply opens the chat.
+  useEffect(() => {
+    if (new URLSearchParams(search).has('support')) setOpen(true);
+  }, [search]);
 
   const close = useCallback(() => {
     setOpen(false);

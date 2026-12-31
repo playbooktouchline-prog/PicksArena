@@ -33,6 +33,8 @@ function from(table: string) {
 }
 vi.mock('./supabase.js', () => ({ db: () => ({ from }), supabaseConfigured: () => true, rateLimit: async () => null, playerFrom: async () => user }));
 
+vi.mock('./push.js', () => ({ notifyAdmins: async () => undefined, notifyUser: async () => undefined }));
+
 import { choosePayType, supportAction, supportGET, supportPOST, testimonialAction, testimonialUpload } from './community';
 
 const URL_ = 'http://x/api/board?view=support';

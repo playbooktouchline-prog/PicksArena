@@ -305,6 +305,11 @@ export async function sendSupport(message: string): Promise<SupportView> {
 }
 export const getTestimonials = () => call<{ testimonials: Testimonial[] }>('/api/board?view=testimonials');
 
+// ---------- notifications ----------
+export const getPushKey = () => call<{ key: string | null }>('/api/board?view=push');
+export const postPush = (body: { action: 'on' | 'off'; endpoint: string; p256dh?: string; auth?: string; news?: boolean }) =>
+  call<{ ok: true; news?: boolean }>('/api/board?view=push', { method: 'POST', body: JSON.stringify(body) });
+
 // ---------- responsible gaming (phase 5) ----------
 export type LimitKind = 'deposit' | 'stake' | 'loss';
 export type LimitPeriod = 'day' | 'week' | 'month';

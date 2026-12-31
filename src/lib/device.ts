@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 /** Light haptic tick on devices that support it (Android Chrome). No-op elsewhere. */
 export function haptic(pattern: number | number[] = 8) {
@@ -9,43 +9,50 @@ export function haptic(pattern: number | number[] = 8) {
   }
 }
 
-/** Captures the browser's install prompt (Chrome/Edge/Android) so we can offer an Install button. */
+/** The browser's own install question (Chrome, Edge and Samsung Internet on Android, and desktop). */
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+const nav = typeof navigator === 'undefined' ? null : navigator;
+/** iPads say they are Macs, but Macs have no touch screen. */
+const isIOS = !!nav && (/iphone|ipad|ipod/i.test(nav.userAgent) || (/macintosh/i.test(nav.userAgent) && nav.maxTouchPoints > 1));
+export const isPhone = () => isIOS || /android/i.test(navigator.userAgent);
+
+// Browsers ask once, often before any page has drawn, so listen from the start and share it with every button.
+let install: { event: BeforeInstallPromptEvent | null; installed: boolean } = {
+  event: null,
+  installed: typeof window !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true),
+};
+const listeners = new Set<() => void>();
+const update = (next: Partial<typeof install>) => {
+  install = { ...install, ...next };
+  listeners.forEach((l) => l());
+};
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    update({ event: e as BeforeInstallPromptEvent });
+  });
+  window.addEventListener('appinstalled', () => update({ installed: true, event: null }));
+}
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+
 export function useInstallPrompt() {
-  const [evt, setEvt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installed, setInstalled] = useState(
-    () => typeof window !== 'undefined' && matchMedia('(display-mode: standalone)').matches,
-  );
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setEvt(e as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => {
-      setInstalled(true);
-      setEvt(null);
-    };
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
-  }, []);
-  const isIOS = typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const { event, installed } = useSyncExternalStore(subscribe, () => install);
   return {
     installed,
-    canPrompt: !!evt,
+    canPrompt: !!event,
     isIOS,
     prompt: async () => {
-      if (!evt) return;
-      await evt.prompt();
-      await evt.userChoice;
-      setEvt(null);
+      if (!event) return;
+      update({ event: null }); // each question can only be asked once
+      await event.prompt();
+      await event.userChoice;
     },
   };
 }

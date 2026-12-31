@@ -7,6 +7,7 @@ import { applyDecision } from './kyc.js';
 import { ConsoleError, addNote, failPendingDeposit, forceSettleLeg, isOperatorUser, listOperators, playerDetail, playerSearch, setOperator } from './console.js';
 import { feedStatus, maybeSync } from './feed.js';
 import { CommunityError, listTestimonials, setPayType, supportAction, supportThread, supportThreads, testimonialAction, testimonialUpload } from './community.js';
+import { PushError, broadcast, notifySettled, pushView } from './push.js';
 import { PaymentsOperatorError, depositAlert, importSettlements, paymentsView, reviewDeposit, reviewWithdrawal, simulateChargeback } from './payments.js';
 
 const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
@@ -85,6 +86,7 @@ export async function adminGET(req: Request): Promise<Response> {
     if (supabaseConfigured() && view === 'supportThread') return json(await supportThread(new URL(req.url).searchParams.get('id') ?? ''));
     if (supabaseConfigured() && view === 'deposits') return json(await depositAlert());
     if (supabaseConfigured() && view === 'testimonials') return json({ testimonials: await listTestimonials(true) });
+    if (supabaseConfigured() && view === 'push') return json(await pushView());
     if (supabaseConfigured() && view === 'operators') {
       const operators = await listOperators();
       const me = await operatorEmail(req);
@@ -115,7 +117,7 @@ export async function adminPOST(req: Request): Promise<Response> {
     const res = await operatorAction(body, act, by);
     // These actions write their own, more detailed audit rows (database function or console).
     // Support messages stay out of the log: it can never be edited, and people write personal things.
-    if (res.ok && !['addNote', 'setOperator', 'forceSettleLeg', 'testimonialUpload'].includes(act)) {
+    if (res.ok && !['addNote', 'setOperator', 'forceSettleLeg', 'testimonialUpload', 'sendPush'].includes(act)) {
       const { csv: _csv, baseVersion: _v, message: _m, ...rest } = body as unknown as Record<string, unknown>;
       // A customer can ask for their testimonial to be removed, so their name and words stay out too.
       const details: Record<string, unknown> = act === 'createTestimonial' ? { consent: rest.consent } : rest;
@@ -154,7 +156,10 @@ async function operatorAction(body: AdminAction & { baseVersion?: number }, act:
       if (['forceSettleLeg', 'failDeposit', 'addNote', 'setOperator'].includes(act)) {
         const b = body as unknown as Record<string, string | boolean>;
         try {
-          if (act === 'forceSettleLeg') await forceSettleLeg(String(b.entryId), String(b.projectionId), String(b.result), String(b.reason ?? ''), `operator:${by}`);
+          if (act === 'forceSettleLeg') {
+            await forceSettleLeg(String(b.entryId), String(b.projectionId), String(b.result), String(b.reason ?? ''), `operator:${by}`);
+            await notifySettled();
+          }
           else if (act === 'failDeposit') await failPendingDeposit(String(b.paymentId), String(b.reason ?? ''), `operator:${by}`);
           else if (act === 'addNote') await addNote(String(b.userId), String(b.note ?? ''), `operator:${by}`);
           else await setOperator(String(b.email ?? ''), !!b.grant, `operator:${by}`, by);
@@ -182,6 +187,16 @@ async function operatorAction(body: AdminAction & { baseVersion?: number }, act:
           return json({ error: (e as Error).message }, e instanceof CommunityError ? 422 : 500);
         }
       }
+      if (act === 'sendPush') {
+        try {
+          const b = body as unknown as Record<string, unknown>;
+          const { sent, message } = await broadcast(b, by);
+          if (b.test !== true) await audit(`operator:${by}`, 'operator.pushSent', null, { ...message, sent });
+          return json({ ok: true, sent, push: await pushView() });
+        } catch (e) {
+          return json({ error: (e as Error).message }, e instanceof PushError ? 422 : 500);
+        }
+      }
       if (act === 'syncFeed') {
         const r = await maybeSync(true);
         if (r.error) return json({ error: `Feed sync failed: ${r.error}`, data: await loadSlate('operator') }, 502);
@@ -192,6 +207,7 @@ async function operatorAction(body: AdminAction & { baseVersion?: number }, act:
       if (act === 'setJurisdiction' || act === 'setCountry' || act === 'kycDecision' || act === 'setBlocked')
         return await complianceAction(body as unknown as ComplianceAction, by);
       await applySlateAction(body);
+      if (['updatePick', 'updateGame', 'deletePick'].includes(act)) await notifySettled(); // results and cancellations finish lineups
       return json({ data: await loadSlate('operator') });
     } catch (e) {
       const status = e instanceof OperatorError ? 422 : 500;

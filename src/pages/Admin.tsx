@@ -13,6 +13,7 @@ import { LineupsTab } from './admin/Lineups';
 import { SupportTab, useSupportThreads } from './admin/Support';
 import { DepositAlert, DepositQueue, useDepositAlert, waitLevel } from './admin/Deposits';
 import { TestimonialsTab } from './admin/Testimonials';
+import { NotificationsTab } from './admin/Notifications';
 import { AdminShell, Views, toTab, type Tab } from './admin/Shell';
 
 /** In real-money mode the dashboard authenticates with the signed-in operator's session, checked server-side. */
@@ -1678,6 +1679,7 @@ export function Admin() {
       {tab === 'compliance' && REAL_MONEY && <ComplianceTab notify={notify} />}
       {tab === 'payments' && REAL_MONEY && <PaymentsTab notify={notify} refreshKey={`${deposits.count}:${deposits.oldest}`} onChange={deposits.load} />}
       {tab === 'audit' && REAL_MONEY && <AuditTab />}
+      {tab === 'notifications' && REAL_MONEY && <NotificationsTab notify={notify} />}
       {tab === 'admins' && REAL_MONEY && <OperatorsCard notify={notify} />}
       {tab === 'players' && REAL_MONEY && <PlayersTab key={visit} notify={notify} initial={params.get('player')} />}
       {tab === 'support' && REAL_MONEY && <SupportTab {...support} openPlayer={(id) => setParams({ tab: 'players', player: id })} />}

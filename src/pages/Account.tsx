@@ -3,6 +3,7 @@ import { askConfirm } from '../components/NativeDialog';
 import { money } from '../lib/format';
 import { haptic, useInstallPrompt } from '../lib/device';
 import { Link } from 'react-router-dom';
+import { PushSwitches } from '../components/PushSwitches';
 import { useEffect, useState, type FormEvent } from 'react';
 import { MAX_DEPOSIT } from '../lib/payouts';
 import { getKyc, startKyc, type KycStatus } from '../lib/supabase';
@@ -165,6 +166,15 @@ export function Account() {
           </div>
           <div style={{ marginTop: 8 }}>
             <IdentityCard />
+          </div>
+        </section>
+      )}
+
+      {realMoney && session && (
+        <section className="group">
+          <h2 className="group-title">Notifications</h2>
+          <div className="row-card push-card">
+            <PushSwitches />
           </div>
         </section>
       )}
