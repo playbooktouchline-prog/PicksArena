@@ -228,6 +228,14 @@ export function Account() {
             </div>
             <Icon name="arrow" size={18} />
           </button>
+          <Link to="/privacy-policy" className="row-card">
+            <Icon name="info" size={18} />
+            <div>
+              <strong>Privacy Policy</strong>
+              <p>What we collect, why, and what you can ask us to do.</p>
+            </div>
+            <Icon name="arrow" size={18} />
+          </Link>
         </section>
       )}
 

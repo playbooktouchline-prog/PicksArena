@@ -677,6 +677,7 @@ export function Home() {
           <Link to="/how-to-play">Rules</Link>
           <Link to="/account">Account</Link>
           {REAL_MONEY && <Link to="/responsible-gaming">Responsible gaming</Link>}
+          <Link to="/privacy-policy">Privacy Policy</Link>
         </nav>
       </footer>
 

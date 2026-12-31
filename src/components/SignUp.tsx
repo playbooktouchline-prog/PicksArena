@@ -243,7 +243,7 @@ export function SignUp({ next, onStart, onSignIn, onConfirmEmail }: {
                 ) : (
                   <a href="/how-to-play" target="_blank" rel="noreferrer">game rules</a>
                 )}
-                .
+                . Our <a href="/privacy-policy" target="_blank" rel="noreferrer">Privacy Policy</a> explains how we use your details.
               </span>
             </label>
             <p className="fine left">

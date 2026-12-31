@@ -14,6 +14,7 @@ import { Admin } from './pages/Admin';
 import { Login } from './pages/Login';
 import { SandboxCheckout } from './pages/SandboxCheckout';
 import { ResponsibleGaming } from './pages/ResponsibleGaming';
+import { Privacy } from './pages/Privacy';
 import { ExclusionBanner, RealityCheck } from './components/RealityCheck';
 import { SupportChat } from './components/SupportChat';
 import { AppPrompt } from './components/AppPrompt';
@@ -177,6 +178,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/pay/sandbox" element={<SandboxCheckout />} />
           <Route path="/responsible-gaming" element={<ResponsibleGaming />} />
+          <Route path="/privacy-policy" element={<Privacy />} />
           <Route path="*" element={<Home />} />
         </Routes>
       </main>

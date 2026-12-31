@@ -3018,3 +3018,33 @@ html.wpa-on .toast { left: 50%; }
 .push-switches { display: grid; gap: 12px; }
 .row-card.push-card { display: block; }
 .push-send { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Privacy Policy (src/pages/Privacy.tsx) */
+.page.pv { max-width: 1080px; margin-inline: auto; padding-bottom: 64px; }
+.pv-hero { display: grid; justify-items: center; gap: 10px; margin: 8px 0 32px; padding: 48px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); text-align: center; }
+.pv-hero h1 { font-size: clamp(30px, 6vw, 44px); font-weight: 700; line-height: 1.1; }
+.pv-hero nav { display: flex; gap: 10px; font-size: 14px; font-weight: 600; }
+.pv-hero nav a { color: var(--green-ink); }
+.pv-hero nav span, .pv-hero p { color: var(--muted); }
+.pv-hero p { font-size: 14px; }
+.pv-toc { margin-bottom: 32px; }
+.pv-toc ol { display: grid; margin: 0; padding: 0; list-style: none; counter-reset: pv; }
+.pv-toc li { counter-increment: pv; }
+.pv-toc a { display: block; padding: 7px 0; font-size: 15px; color: var(--ink-2); text-decoration: none; }
+.pv-toc a::before { content: counter(pv) '. '; color: var(--muted); }
+.pv-toc a:hover { color: var(--green-ink); }
+.pv article { max-width: 68ch; }
+.pv section { scroll-margin-top: calc(var(--safe-t) + 84px); }
+.pv section + section { margin-top: 40px; }
+.pv h2 { margin-bottom: 12px; font-size: 23px; font-weight: 700; line-height: 1.25; }
+.pv h3 { margin: 22px 0 4px; font-size: 16px; font-weight: 700; }
+.pv article :is(p, li) { font-size: 16px; line-height: 1.65; color: var(--ink-2); }
+.pv article p + p, .pv article p + ul, .pv article ul + p { margin-top: 12px; }
+.pv article ul { display: grid; gap: 8px; margin: 0; padding-left: 20px; list-style: disc; }
+.pv article li::marker { color: var(--green-ink); }
+.pv article b { color: var(--ink); }
+.pv-link, .pv article a { padding: 0; font: inherit; color: var(--green-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 960px) {
+  .pv-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; align-items: start; }
+  .pv-toc { position: sticky; top: 88px; margin: 0; }
+}
