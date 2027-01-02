@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import type { SportId } from '../types';
 
 /**
- * Original PicksArena artwork, drawn as SVG so it stays sharp at any size and
+ * Original ClutchBoard artwork, drawn as SVG so it stays sharp at any size and
  * takes team colours. No real teams, players, leagues or third-party brands.
  * Everything here is decorative (aria-hidden); the text beside it carries the meaning.
  */

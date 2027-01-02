@@ -185,7 +185,7 @@ export function Account() {
           <div className="row-card">
             <img src="/icons/icon-192.png" alt="" width={44} height={44} />
             <div>
-              <strong>PicksArena on your home screen</strong>
+              <strong>ClutchBoard on your home screen</strong>
               <p>
                 {install.canPrompt
                   ? 'Full-screen, launches instantly and works offline.'

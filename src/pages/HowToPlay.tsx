@@ -95,7 +95,7 @@ export function HowToPlay() {
       <p className="fine left">
         {REAL_MONEY
           ? 'Real money. You must be of legal age and located in an eligible state. Play responsibly.'
-          : 'PicksArena is a demo. Players, teams and lines are fictional and generated. Balances are play-money credits.'}
+          : 'ClutchBoard is a demo. Players, teams and lines are fictional and generated. Balances are play-money credits.'}
       </p>
       <Link to="/board" className="cta inline">
         <span>Go to the board</span>

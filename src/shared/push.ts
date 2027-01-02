@@ -5,6 +5,8 @@ export interface PushMessage {
   body: string;
   /** Page to open, always on this site. */
   url: string;
+  /** A newer notification with the same tag replaces the older one instead of piling up. */
+  tag?: string;
 }
 
 export const PUSH_TITLE_MAX = 60;

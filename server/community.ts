@@ -46,25 +46,38 @@ async function findThread(req: Request, userId: string | null): Promise<ThreadRo
 }
 
 async function messagesOf(threadId: string): Promise<SupportMessage[]> {
-  const { data, error } = await db().from('support_messages').select('id, from_operator, body, created_at').eq('thread_id', threadId).order('id', { ascending: false }).limit(200);
+  const { data, error } = await db().from('support_messages').select('id, from_operator, body, image_path, created_at').eq('thread_id', threadId).order('id', { ascending: false }).limit(200);
   if (error) throw new Error(error.message);
-  return ((data ?? []) as SupportMessage[]).reverse();
+  const rows = (data ?? []) as (Omit<SupportMessage, 'image'> & { image_path: string | null })[];
+  // Photos are private, so each one needs a temporary link.
+  const paths = rows.flatMap((r) => r.image_path ?? []);
+  const links = new Map<string | null, string>();
+  if (paths.length) {
+    const { data: signed } = await db().storage.from(SUPPORT_BUCKET).createSignedUrls(paths, 3600);
+    for (const s of signed ?? []) if (s.signedUrl) links.set(s.path, s.signedUrl);
+  }
+  return rows.reverse().map(({ image_path, ...m }) => ({ ...m, image: image_path ? links.get(image_path) ?? '' : null }));
 }
 
-async function addMessage(threadId: string, body: string, operator: string | null) {
-  const { error } = await db().from('support_messages').insert({ thread_id: threadId, from_operator: !!operator, author: operator, body });
+async function addMessage(threadId: string, m: { body: string; image_path: string | null }, operator: string | null) {
+  const { error } = await db().from('support_messages').insert({ thread_id: threadId, from_operator: !!operator, author: operator, ...m });
   if (error) throw new Error(error.message);
   const flags = operator ? { player_unread: true, operator_unread: false } : { operator_unread: true };
   const { error: ue } = await db().from('support_threads').update({ ...flags, status: 'open', updated_at: new Date().toISOString() }).eq('id', threadId);
   if (ue) throw new Error(ue.message);
 }
 
-const cleanMessage = (v: unknown): string => {
-  const s = typeof v === 'string' ? v.trim() : '';
-  if (!s) throw new CommunityError('Write a message first.');
-  if (s.length > MESSAGE_MAX) throw new CommunityError(`Keep your message under ${MESSAGE_MAX.toLocaleString('en-US')} characters.`);
-  return s;
+/** Words, a photo, or both. */
+const cleanMessage = (b: { message?: unknown; image?: unknown }) => {
+  const body = typeof b.message === 'string' ? b.message.trim() : '';
+  const image_path = mediaPath('image', b.image);
+  if (!body && !image_path) throw new CommunityError('Write a message or add a photo first.');
+  if (body.length > MESSAGE_MAX) throw new CommunityError(`Keep your message under ${MESSAGE_MAX.toLocaleString('en-US')} characters.`);
+  return { body, image_path };
 };
+
+/** Lets a browser put one support photo straight into private storage. */
+export const supportUpload = (b: Record<string, unknown>) => signUpload(SUPPORT_BUCKET, 'image', b, { public: false, kinds: ['image'] });
 
 const UNAVAILABLE = 'Support chat isn’t available right now. Try again soon.';
 
@@ -83,10 +96,13 @@ export async function supportGET(req: Request): Promise<Response> {
   }
 }
 
-/** POST /api/board?view=support {message} — sends a message, starting the conversation if needed. */
+/**
+ * POST /api/board?view=support {message?, image?} — sends a message, starting the conversation if needed.
+ * With {upload: {type, bytes}} it instead returns where to upload a photo; its path is then sent as `image`.
+ */
 export async function supportPOST(req: Request): Promise<Response> {
   if (!supabaseConfigured()) return json({ error: UNAVAILABLE }, 503);
-  let b: { message?: unknown };
+  let b: { message?: unknown; image?: unknown; upload?: { type?: unknown; bytes?: unknown } };
   try {
     b = await req.json();
   } catch {
@@ -95,14 +111,16 @@ export async function supportPOST(req: Request): Promise<Response> {
   try {
     const user = await playerFrom(req);
     const who = user?.id ?? clientIp(req) ?? 'unknown';
+    if (b.upload) {
+      const many = await rateLimit(`support-photo:${who}`, 10, 600);
+      return many ?? json(await supportUpload(b.upload));
+    }
     const limited = await rateLimit(`support:${who}`, 10, 60);
     if (limited) return limited;
-    const message = cleanMessage(b.message);
+    const message = cleanMessage(b);
 
     let t = await findThread(req, user?.id ?? null);
     let token: string | undefined;
-    // One alert per unread conversation, not one per message.
-    const alert = !t?.operator_unread;
     if (!t) {
       let row: Record<string, unknown>;
       if (user) row = { user_id: user.id };
@@ -120,7 +138,8 @@ export async function supportPOST(req: Request): Promise<Response> {
       else t = data as ThreadRow;
     }
     await addMessage(t!.id, message, null);
-    if (alert) await notifyAdmins({ title: 'New support message', body: `A ${user ? 'player' : 'visitor'} needs help.`, url: '/admin?tab=support' });
+    // Every message alerts; on the phone, a newer one replaces the last from the same conversation.
+    await notifyAdmins({ title: 'New support message', body: `A ${user ? 'player' : 'visitor'} ${message.body ? 'wrote to you' : 'sent you a photo'}.`, url: '/admin?tab=support', tag: `support:${t!.id}` });
     return json({ status: 'open', unread: false, messages: await messagesOf(t!.id), token } satisfies SupportView);
   } catch (e) {
     return e instanceof CommunityError ? json({ error: e.message }, 422) : json({ error: UNAVAILABLE }, 503);
@@ -153,11 +172,11 @@ export async function supportThread(id: string): Promise<{ messages: SupportMess
   return { messages };
 }
 
-export async function supportAction(b: { action: string; threadId?: unknown; message?: unknown; status?: unknown }, by: string) {
+export async function supportAction(b: { action: string; threadId?: unknown; message?: unknown; image?: unknown; status?: unknown }, by: string) {
   const id = String(b.threadId ?? '');
   if (!UUID.test(id)) throw new CommunityError('Conversation not found.');
   if (b.action === 'supportReply') {
-    await addMessage(id, cleanMessage(b.message), by);
+    await addMessage(id, cleanMessage(b), by);
     const { data } = await db().from('support_threads').select('user_id').eq('id', id).maybeSingle();
     return notifyUser(data?.user_id as string | null, { title: 'Support replied', body: 'Open the app to read the message.', url: '/account?support=1' });
   }
@@ -171,6 +190,7 @@ export async function supportAction(b: { action: string; threadId?: unknown; mes
 // ---------------------------------------------------------------------------
 
 const BUCKET = 'testimonials';
+const SUPPORT_BUCKET = 'support';
 interface TestimonialRow {
   id: string;
   name: string;
@@ -201,18 +221,20 @@ export async function testimonialsGET(): Promise<Response> {
 }
 
 /** Lets the operator's browser upload one file straight to storage. */
-export async function testimonialUpload(b: Record<string, unknown>): Promise<{ path: string; token: string }> {
-  const kind = b.kind as MediaKind;
+export const testimonialUpload = (b: Record<string, unknown>) => signUpload(BUCKET, b.kind as MediaKind, b, { public: true, kinds: ['image', 'video'] });
+
+/** A one-time link to upload one file. Storage itself also refuses other types and bigger files. */
+async function signUpload(bucket: string, kind: MediaKind, b: { type?: unknown; bytes?: unknown }, rules: { public: boolean; kinds: MediaKind[] }): Promise<{ path: string; token: string }> {
   const type = String(b.type ?? '');
   const problem = mediaError(kind, type, Number(b.bytes));
   if (problem) throw new CommunityError(problem);
-  const { error: be } = await db().storage.createBucket(BUCKET, {
-    public: true,
-    fileSizeLimit: MEDIA.video.maxMb * 1024 * 1024,
-    allowedMimeTypes: [...Object.keys(MEDIA.image.types), ...Object.keys(MEDIA.video.types)],
+  const { error: be } = await db().storage.createBucket(bucket, {
+    public: rules.public,
+    fileSizeLimit: Math.max(...rules.kinds.map((k) => MEDIA[k].maxMb)) * 1024 * 1024,
+    allowedMimeTypes: rules.kinds.flatMap((k) => Object.keys(MEDIA[k].types)),
   });
   if (be && !/exist/i.test(be.message)) throw new Error(be.message);
-  const { data, error } = await db().storage.from(BUCKET).createSignedUploadUrl(`${kind}/${randomUUID()}.${MEDIA[kind].types[type]}`);
+  const { data, error } = await db().storage.from(bucket).createSignedUploadUrl(`${kind}/${randomUUID()}.${MEDIA[kind].types[type]}`);
   if (error) throw new Error(error.message);
   return { path: data.path, token: data.token };
 }

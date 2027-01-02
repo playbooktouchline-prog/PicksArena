@@ -92,7 +92,7 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
     await admin.end();
     db = new pg.Pool({ host: HOST, port: PORT, user: USER, database: DB, max: 6 });
     await db.query(read('tests/supabase_shim.sql'));
-    for (const m of ['20261119000001_ledger_and_entries', '20261119000002_slate_details', '20261120000003_compliance_gates', '20261121000004_payments', '20261122000005_responsible_gaming_audit', '20261122000006_limit_usage_checkout_window', '20261123000007_operator_console', '20261124000008_venom_shield_and_countries', '20261124000009_feed_state', '20261228000010_raise_deposit_maximum', '20261228000011_support_testimonials_pay_types', '20261229000012_admin_confirmed_deposits', '20261229000013_same_team_picks_and_visitor_support', '20261231000014_push_notifications'])
+    for (const m of ['20261119000001_ledger_and_entries', '20261119000002_slate_details', '20261120000003_compliance_gates', '20261121000004_payments', '20261122000005_responsible_gaming_audit', '20261122000006_limit_usage_checkout_window', '20261123000007_operator_console', '20261124000008_venom_shield_and_countries', '20261124000009_feed_state', '20261228000010_raise_deposit_maximum', '20261228000011_support_testimonials_pay_types', '20261229000012_admin_confirmed_deposits', '20261229000013_same_team_picks_and_visitor_support', '20261231000014_push_notifications', '20270102000015_support_photos'])
       await db.query(read(`migrations/${m}.sql`));
     await db.query(`update public.jurisdictions set enabled = true where state in ('NJ', 'PA')`);
   });
@@ -178,6 +178,16 @@ describe.skipIf(!HOST)('money core (Postgres)', () => {
     it('keeps a visitor\'s support chat without an email, but never without their key', async () => {
       await q(`insert into public.support_threads (guest_secret_hash) values ('h')`);
       await expect(q(`insert into public.support_threads (guest_email) values ('a@test.local')`)).rejects.toThrow(/support_threads_check/);
+    });
+
+    it('takes a support message with words, a photo or both, but never an empty one', async () => {
+      const { id } = (await one<{ id: string }>(`insert into public.support_threads (guest_secret_hash) values ('p') returning id`))!;
+      const add = (body: string, image: string | null) => q(`insert into public.support_messages (thread_id, from_operator, body, image_path) values ($1, false, $2, $3)`, [id, body, image]);
+      await add('words', null);
+      await add('', 'image/a.jpg');
+      await add('both', 'image/b.jpg');
+      await expect(add('', null)).rejects.toThrow(/support_messages_body_check/);
+      await expect(add('x'.repeat(2001), 'image/c.jpg')).rejects.toThrow(/support_messages_body_check/);
     });
 
     it('keeps phone addresses and the notification key away from players', async () => {

@@ -7,10 +7,11 @@ self.addEventListener('push', (event) => {
     /* an empty or unreadable message still has to show something */
   }
   event.waitUntil(
-    self.registration.showNotification(m.title || 'PicksArena', {
+    self.registration.showNotification(m.title || 'ClutchBoard', {
       body: m.body || 'Open the app to see what’s new.',
       icon: '/icons/icon-192.png',
       data: { url: m.url },
+      ...(m.tag ? { tag: m.tag, renotify: true } : {}),
     }),
   );
 });

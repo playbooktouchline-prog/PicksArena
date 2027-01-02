@@ -6,7 +6,7 @@ import { OperatorError, applySlateAction, loadSlate } from './slate.js';
 import { applyDecision } from './kyc.js';
 import { ConsoleError, addNote, failPendingDeposit, forceSettleLeg, isOperatorUser, listOperators, playerDetail, playerSearch, setOperator } from './console.js';
 import { feedStatus, maybeSync } from './feed.js';
-import { CommunityError, listTestimonials, setPayType, supportAction, supportThread, supportThreads, testimonialAction, testimonialUpload } from './community.js';
+import { CommunityError, listTestimonials, setPayType, supportAction, supportThread, supportThreads, supportUpload, testimonialAction, testimonialUpload } from './community.js';
 import { PushError, broadcast, notifySettled, pushView } from './push.js';
 import { PaymentsOperatorError, depositAlert, importSettlements, paymentsView, reviewDeposit, reviewWithdrawal, simulateChargeback } from './payments.js';
 
@@ -117,7 +117,7 @@ export async function adminPOST(req: Request): Promise<Response> {
     const res = await operatorAction(body, act, by);
     // These actions write their own, more detailed audit rows (database function or console).
     // Support messages stay out of the log: it can never be edited, and people write personal things.
-    if (res.ok && !['addNote', 'setOperator', 'forceSettleLeg', 'testimonialUpload', 'sendPush'].includes(act)) {
+    if (res.ok && !['addNote', 'setOperator', 'forceSettleLeg', 'testimonialUpload', 'supportUpload', 'sendPush'].includes(act)) {
       const { csv: _csv, baseVersion: _v, message: _m, ...rest } = body as unknown as Record<string, unknown>;
       // A customer can ask for their testimonial to be removed, so their name and words stay out too.
       const details: Record<string, unknown> = act === 'createTestimonial' ? { consent: rest.consent } : rest;
@@ -173,6 +173,7 @@ async function operatorAction(body: AdminAction & { baseVersion?: number }, act:
         const b = body as unknown as Record<string, unknown> & { action: string };
         try {
           if (act === 'testimonialUpload') return json(await testimonialUpload(b));
+          if (act === 'supportUpload') return json(await supportUpload(b));
           if (act === 'setPayType') {
             await setPayType(b.id, b.enabled, by);
             return json({ ok: true, note: 'Saved', payments: await paymentsView(await emailsById()) });
@@ -276,7 +277,7 @@ type ComplianceAction =
   | { action: 'kycDecision'; recordId: number; status: 'approved' | 'rejected'; reason?: string }
   | { action: 'setBlocked'; userId: string; blocked: boolean };
 
-const COMMUNITY_ACTIONS = ['supportReply', 'supportStatus', 'testimonialUpload', 'createTestimonial', 'updateTestimonial', 'deleteTestimonial', 'setPayType'];
+const COMMUNITY_ACTIONS = ['supportUpload', 'supportReply', 'supportStatus', 'testimonialUpload', 'createTestimonial', 'updateTestimonial', 'deleteTestimonial', 'setPayType'];
 
 /** Emails don't change often, and the dashboard asks for the same few every half minute. */
 const emailCache = new Map<string, string>();

@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { eligibleStates, listCountries, saveProfile, supabase } from '../lib/supabase';
 import { haptic } from '../lib/device';
 import { Icon } from './Icon';
+import { PasswordInput } from './PasswordInput';
 
 const STATES: [string, string][] = [
   ['AL', 'Alabama'], ['AK', 'Alaska'], ['AZ', 'Arizona'], ['AR', 'Arkansas'], ['CA', 'California'], ['CO', 'Colorado'],
@@ -184,7 +185,7 @@ export function SignUp({ next, onStart, onSignIn, onConfirmEmail }: {
             </label>
             <label className="field">
               <span>Password <small>(at least 8 characters)</small></span>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
+              <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
             </label>
           </>
         )}

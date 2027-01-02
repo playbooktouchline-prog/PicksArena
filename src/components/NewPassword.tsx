@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
 import { Icon } from './Icon';
+import { PasswordInput } from './PasswordInput';
 
 /** Where an invitation or "Forgot your password?" email link ends: the person is signed in and picks a password. */
 export function NewPassword({ email, onDone }: { email: string; onDone: () => void }) {
@@ -30,11 +31,11 @@ export function NewPassword({ email, onDone }: { email: string; onDone: () => vo
         <input type="email" value={email} autoComplete="username" readOnly hidden />
         <label className="field">
           <span>New password <small>(at least 8 characters)</small></span>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
+          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} autoComplete="new-password" />
         </label>
         <label className="field">
           <span>Type it again</span>
-          <input type="password" value={again} onChange={(e) => setAgain(e.target.value)} required minLength={8} autoComplete="new-password" />
+          <PasswordInput value={again} onChange={(e) => setAgain(e.target.value)} required minLength={8} autoComplete="new-password" />
         </label>
         {error && <p className="ticket-error" role="alert">{error}</p>}
         <button type="submit" className="cta" disabled={busy}>

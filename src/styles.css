@@ -1,5 +1,5 @@
 /* =========================================================
-   PicksArena — design tokens
+   ClutchBoard — design tokens
    Paper-and-ink scoreboard look, single "volt" signal color.
    ========================================================= */
 :root {
@@ -1314,7 +1314,7 @@ a.row-card { text-decoration: none; color: inherit; }
 .adm-login-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ink); color: var(--volt); }
 .pw { position: relative; display: flex; }
 .pw input { padding-right: 44px !important; }
-.pw .icon-btn { position: absolute; right: 5px; top: 5px; }
+.pw .icon-btn { position: absolute; right: 0; top: 0; width: 42px; height: 42px; }
 
 @media (min-width: 600px) {
   .adm-sports { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1754,6 +1754,9 @@ li.void .ep-res { width: auto; padding: 0 6px; border-radius: 6px; background: v
 .nd-title { font-size: 20px; font-weight: 600; line-height: 1.2; }
 .nd-message { color: var(--ink-2); font-size: 15px; }
 .nd-field input { height: 48px; font-size: 18px; }
+.sign-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sign-switch button { min-height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.sign-switch button.on { background: var(--volt); border-color: var(--volt); color: var(--on-volt); }
 .nd-actions { display: grid; gap: 8px; margin-top: 6px; }
 .nd-btn { height: 52px; border-radius: 14px; font-size: 17px; font-weight: 600; background: var(--surface-2); color: var(--ink); }
 .nd-btn.primary { background: var(--ink); color: var(--bg); }
@@ -2730,6 +2733,11 @@ html.home-stage .tabbar { background: rgb(3 17 10 / 0.92); }
 .sup-messages p { padding: 10px 12px; border-radius: 14px; background: var(--surface-2); font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sup-messages .mine p { background: var(--volt); color: var(--on-volt); }
 .sup-messages small { font-size: 12px; color: var(--muted); }
+.sup-photo { display: block; }
+.sup-photo img { display: block; width: 200px; max-width: 100%; height: 200px; border-radius: 14px; object-fit: cover; background: var(--surface-2); }
+.sup-pick { display: flex; align-items: center; gap: 10px; }
+.sup-pick .ghost-sm { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.sup-pick img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
 .sup-admin .sup-messages { max-height: 420px; padding-inline: 0; }
 .sup-threads { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .sup-threads button { position: relative; display: grid; gap: 2px; width: 100%; padding: 10px 72px 10px 12px; border-radius: 10px; text-align: left; }

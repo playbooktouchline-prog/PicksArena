@@ -57,8 +57,8 @@ export default defineConfig(({ mode }) => {
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'loading-wide.webp', 'loading-tall.webp', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'PicksArena',
-        short_name: 'PicksArena',
+        name: 'ClutchBoard',
+        short_name: 'ClutchBoard',
         description: 'Daily fantasy pick’em. Call More or Less on player projections.',
         start_url: '/board',
         scope: '/',

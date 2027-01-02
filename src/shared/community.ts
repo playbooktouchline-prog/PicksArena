@@ -4,6 +4,8 @@ export interface SupportMessage {
   id: number;
   from_operator: boolean;
   body: string;
+  /** A link to the photo that works for an hour. null: no photo. '': there is one, but it can't be opened. */
+  image: string | null;
   created_at: string;
 }
 

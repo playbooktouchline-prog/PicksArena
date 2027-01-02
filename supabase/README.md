@@ -122,6 +122,13 @@ never run it against a real Supabase project.
 - A visitor's support chat no longer needs an email; the secret in their browser is the only key to it.
 - Run it **before** deploying the matching app code.
 
+## Support photos (`20270102000015`)
+
+- `support_messages.image_path`: a photo sent in the support chat. A message needs words, a photo, or both.
+- Files live in the **private** `support` storage bucket, which the server creates on the first upload. They are only
+  ever shown through links that stop working after an hour.
+- Run it **before** deploying the matching app code: the chat reads `image_path`.
+
 ## Next phases
 
 7. fraud and risk.

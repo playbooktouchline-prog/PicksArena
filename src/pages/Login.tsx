@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { supabase } from '../lib/supabase';
 import { Icon } from '../components/Icon';
 import { NewPassword } from '../components/NewPassword';
+import { PasswordInput } from '../components/PasswordInput';
 import { SignUp } from '../components/SignUp';
 
 type Mode = 'signin' | 'signup' | 'reset';
@@ -139,7 +140,7 @@ export function Login() {
         {mode === 'signin' && (
           <label className="field">
             <span>Password</span>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+            <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
           </label>
         )}
         {!info && !error && /^(expired|password)$/.test(params.get('mode') ?? '') && (

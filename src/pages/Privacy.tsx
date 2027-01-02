@@ -20,8 +20,8 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     title: 'Introduction',
     body: (
       <>
-        <p>This policy explains what PicksArena collects about you, why we need it, who else sees it and what you can ask us to do with it. It covers this website and the PicksArena app you can install from it.</p>
-        <p>PicksArena is only for adults. You must be at least 18, or older where the law says so. We don’t knowingly keep information about anyone younger, and we close accounts that turn out to belong to them.</p>
+        <p>This policy explains what ClutchBoard collects about you, why we need it, who else sees it and what you can ask us to do with it. It covers this website and the ClutchBoard app you can install from it.</p>
+        <p>ClutchBoard is only for adults. You must be at least 18, or older where the law says so. We don’t knowingly keep information about anyone younger, and we close accounts that turn out to belong to them.</p>
       </>
     ),
   },
@@ -31,7 +31,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <h3>Account details</h3>
-        <p>Your email address, password, legal first and last name, date of birth, and the country and state you live in. Your password is stored scrambled, so nobody at PicksArena can read it.</p>
+        <p>Your email address, password, legal first and last name, date of birth, and the country and state you live in. Your password is stored scrambled, so nobody at ClutchBoard can read it.</p>
         <h3>Location and connection</h3>
         <p>When you sign up, place an entry, deposit or withdraw, we record your internet (IP) address and the country and state it points to. We may also check whether you are using a VPN. We don’t ask for your phone’s GPS location.</p>
         <h3>Device</h3>
@@ -43,7 +43,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
         <h3>Play limits and breaks</h3>
         <p>Any deposit, stake or loss limits you set, and any break or self-exclusion you start, so that we can enforce them.</p>
         <h3>Support messages</h3>
-        <p>What you write to us in the support chat and our replies. You can write without an account.</p>
+        <p>What you write to us in the support chat, any photos you send there, and our replies. You can write without an account.</p>
         <h3>Notifications</h3>
         <p>If you turn them on, the address your phone or browser gives us for sending alerts, and whether you want news about picks.</p>
         <h3>Testimonials</h3>
@@ -78,7 +78,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
   },
   {
     id: 'access',
-    title: 'Who at PicksArena can see it',
+    title: 'Who at ClutchBoard can see it',
     body: <p>Only our administrators, and only to run the service: to confirm payments, review identity checks, answer support and look into problems. Changes they make in the dashboard are recorded in a log that can’t be edited.</p>,
   },
   {
@@ -130,7 +130,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     title: 'How we protect it',
     body: (
       <>
-        <p>Everything between you and PicksArena travels over an encrypted connection. Players can only ever open their own records, and money can only move through checked steps on our server.</p>
+        <p>Everything between you and ClutchBoard travels over an encrypted connection. Players can only ever open their own records, and money can only move through checked steps on our server.</p>
         <p>No system is perfect. If a breach puts your information at risk, we will tell you and the authorities as the law requires. Use a password you don’t use anywhere else.</p>
       </>
     ),

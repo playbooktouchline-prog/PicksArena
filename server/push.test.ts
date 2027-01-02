@@ -241,7 +241,7 @@ describe('on the phone', () => {
     await fire('push', { data: { json: () => ({ title: 'You won', body: 'Nice', url: '/lineups' }) } });
     expect(self.registration.showNotification).toHaveBeenLastCalledWith('You won', expect.objectContaining({ body: 'Nice', data: { url: '/lineups' } }));
     await fire('push', { data: null });
-    expect(self.registration.showNotification).toHaveBeenLastCalledWith('PicksArena', expect.anything());
+    expect(self.registration.showNotification).toHaveBeenLastCalledWith('ClutchBoard', expect.anything());
   });
 
   it('opens the right page when tapped, and never another site', async () => {

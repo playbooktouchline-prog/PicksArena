@@ -137,9 +137,9 @@ function PlayerDetail({ id, notify, onBack }: { id: string; notify: (m: string) 
             className="ghost-sm"
             disabled={busy}
             onClick={async () => {
-              const amount = await askPrompt({ title: 'Adjust balance', message: 'Use a negative number to debit.', label: 'Amount in dollars', inputMode: 'decimal', confirmLabel: 'Next', required: true });
+              const amount = await askPrompt({ title: 'Adjust balance', signs: ['+ Add money', '− Take money'], label: 'Amount in dollars', inputMode: 'decimal', confirmLabel: 'Next', required: true });
               if (!amount) return;
-              const reason = await askPrompt({ title: `Adjust by $${amount}`, label: 'Reason (stored on the ledger)', confirmLabel: 'Adjust', required: true });
+              const reason = await askPrompt({ title: amount.startsWith('-') ? `Take $${amount.slice(1)} from this player` : `Add $${amount} for this player`, label: 'Reason (stored on the ledger)', confirmLabel: 'Adjust', required: true });
               if (reason) act({ action: 'creditFunds', email: d.user.email, amountCents: Math.round(Number(amount) * 100), reason }, 'Balance adjusted');
             }}
           >

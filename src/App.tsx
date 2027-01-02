@@ -42,10 +42,10 @@ function Mark({ size = 28 }: { size?: number }) {
 
 function Brand() {
   return (
-    <Link to="/" className="brand" aria-label="PicksArena home">
+    <Link to="/" className="brand" aria-label="ClutchBoard home">
       <Mark />
       <span className="wordmark">
-        Picks<span>Arena</span>
+        Clutch<span>Board</span>
       </span>
     </Link>
   );

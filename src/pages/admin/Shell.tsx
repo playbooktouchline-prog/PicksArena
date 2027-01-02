@@ -86,7 +86,7 @@ export function AdminShell({ tab, go, badges, email, onSignOut, children }: { ta
         </button>
         <Link to="/" className="wpa-site" title="Open the site players see">
           <Icon name="home" size={16} />
-          <span>PicksArena</span>
+          <span>ClutchBoard</span>
         </Link>
         {(['payments', 'support'] as const).map((t) => {
           const b = badges[t];

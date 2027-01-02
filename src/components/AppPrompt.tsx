@@ -113,7 +113,7 @@ export function AppPrompt() {
     <section className="ap" role="dialog" aria-labelledby="ap-title">
       <img src="/icons/icon-192.png" alt="" width={48} height={48} />
       <div className="ap-text">
-        <h2 id="ap-title">{kind === 'install' ? 'Install PicksArena' : 'Know when your lineup finishes'}</h2>
+        <h2 id="ap-title">{kind === 'install' ? 'Install ClutchBoard' : 'Know when your lineup finishes'}</h2>
         <p>
           {kind === 'install'
             ? 'Open it from your home screen, full screen, like any other app.'

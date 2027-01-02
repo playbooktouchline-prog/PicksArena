@@ -21,6 +21,8 @@ interface PromptOpts extends ConfirmOpts {
   defaultValue?: string;
   placeholder?: string;
   inputMode?: 'text' | 'decimal' | 'numeric';
+  /** Names for a plus/minus choice. Phone number pads have no minus key. Choosing the second puts "-" in front of the answer. */
+  signs?: [plus: string, minus: string];
   required?: boolean;
 }
 type Pending = { kind: 'confirm'; opts: ConfirmOpts; resolve: (v: boolean) => void } | { kind: 'prompt'; opts: PromptOpts; resolve: (v: string | null) => void };
@@ -35,15 +37,30 @@ export function askPrompt(opts: PromptOpts): Promise<string | null> {
   return new Promise((resolve) => (show ? show({ kind: 'prompt', opts, resolve }) : resolve(window.prompt(opts.message ?? opts.title, opts.defaultValue))));
 }
 
+/** Plus or minus, as two buttons. */
+export function SignSwitch({ labels, minus, onChange }: { labels: [string, string]; minus: boolean; onChange: (minus: boolean) => void }) {
+  return (
+    <div className="sign-switch" role="group" aria-label="Add or take away">
+      {labels.map((label, i) => (
+        <button key={label} type="button" className={minus === (i === 1) ? 'on' : ''} aria-pressed={minus === (i === 1)} onClick={() => onChange(i === 1)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function DialogHost() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [value, setValue] = useState('');
+  const [minus, setMinus] = useState(false);
   const [closing, setClosing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     show = (p) => {
       setValue(p.kind === 'prompt' ? p.opts.defaultValue ?? '' : '');
+      setMinus(false);
       setClosing(false);
       setPending(p);
       haptic(6);
@@ -65,11 +82,12 @@ export function DialogHost() {
     setTimeout(() => {
       setPending(null);
       if (p.kind === 'confirm') p.resolve(ok);
-      else p.resolve(ok ? value : null);
+      else p.resolve(ok ? (minus ? `-${value}` : value) : null);
     }, 180);
     if (ok && p.opts.destructive) haptic([10, 40, 10]);
   };
   const o = pending.opts;
+  const signs = pending.kind === 'prompt' ? pending.opts.signs : undefined;
   const canSubmit = pending.kind === 'confirm' || !(pending.opts as PromptOpts).required || value.trim() !== '';
 
   return createPortal(
@@ -92,13 +110,18 @@ export function DialogHost() {
           {o.title}
         </h2>
         {o.message && <p className="nd-message">{o.message}</p>}
+        {signs && <SignSwitch labels={signs} minus={minus} onChange={setMinus} />}
         {pending.kind === 'prompt' && (
           <label className="field nd-field">
             {(o as PromptOpts).label && <span>{(o as PromptOpts).label}</span>}
             <input
               ref={input}
               value={value}
-              onChange={(e) => setValue(e.target.value)}
+              onChange={(e) => {
+                const typedMinus = !!signs && e.target.value.startsWith('-');
+                if (typedMinus) setMinus(true);
+                setValue(typedMinus ? e.target.value.slice(1) : e.target.value);
+              }}
               inputMode={(o as PromptOpts).inputMode ?? 'text'}
               placeholder={(o as PromptOpts).placeholder}
               aria-label={(o as PromptOpts).label ?? o.title}

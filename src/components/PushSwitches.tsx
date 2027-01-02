@@ -6,7 +6,7 @@ export function PushSwitches({ admin = false }: { admin?: boolean }) {
   const push = usePush();
   const { isIOS, installed } = useInstallPrompt();
   if (!push.supported)
-    return <p className="muted small">{isIOS && !installed ? 'On iPhone, add PicksArena to your home screen first, then open it from there and come back to this page.' : 'This browser can’t show notifications. Try Chrome, or install the app.'}</p>;
+    return <p className="muted small">{isIOS && !installed ? 'On iPhone, add ClutchBoard to your home screen first, then open it from there and come back to this page.' : 'This browser can’t show notifications. Try Chrome, or install the app.'}</p>;
   const on = !!push.state?.on;
   return (
     <div className="push-switches">
@@ -24,7 +24,7 @@ export function PushSwitches({ admin = false }: { admin?: boolean }) {
           <span className="switch-ui" aria-hidden />
           <span>
             <strong>New picks and news</strong>
-            <small>Occasional messages from PicksArena.</small>
+            <small>Occasional messages from ClutchBoard.</small>
           </span>
         </label>
       )}

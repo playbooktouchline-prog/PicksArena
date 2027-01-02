@@ -647,7 +647,7 @@ export function Home() {
           <div className="xl-install">
             <img src="/icons/icon-192.png" alt="" width={48} height={48} />
             <div>
-              <strong>Put PicksArena on your home screen</strong>
+              <strong>Put ClutchBoard on your home screen</strong>
               <span>
                 {install.canPrompt
                   ? 'Opens full screen and works offline.'
@@ -669,7 +669,7 @@ export function Home() {
         <p className="x-mono">
           {REAL_MONEY
             ? 'Real-money play for adults of legal age in eligible locations. If you or someone you know has a gambling problem, call 1-800-GAMBLER.'
-            : 'PicksArena is a free demo. Players, teams and lines are fictional, and all balances are play credits.'}
+            : 'ClutchBoard is a free demo. Players, teams and lines are fictional, and all balances are play credits.'}
         </p>
         <nav aria-label="Footer">
           <Link to="/board">Board</Link>

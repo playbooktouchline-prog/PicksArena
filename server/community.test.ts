@@ -31,11 +31,20 @@ function from(table: string) {
   };
   return q;
 }
-vi.mock('./supabase.js', () => ({ db: () => ({ from }), supabaseConfigured: () => true, rateLimit: async () => null, playerFrom: async () => user }));
+const buckets: Record<string, { public: boolean }> = {};
+const alerts: Row[] = [];
+const storage = {
+  createBucket: async (name: string, o: { public: boolean }) => ((buckets[name] = o), { error: null }),
+  from: (bucket: string) => ({
+    createSignedUploadUrl: async (path: string) => ({ data: { path, token: 't' }, error: null }),
+    createSignedUrls: async (paths: string[]) => ({ data: paths.map((path) => ({ path, signedUrl: `https://files.test/${bucket}/${path}?signed`, error: null })), error: null }),
+  }),
+};
+vi.mock('./supabase.js', () => ({ db: () => ({ from, storage }), supabaseConfigured: () => true, rateLimit: async () => null, playerFrom: async () => user }));
 
-vi.mock('./push.js', () => ({ notifyAdmins: async () => undefined, notifyUser: async () => undefined }));
+vi.mock('./push.js', () => ({ notifyAdmins: async (m: Row) => void alerts.push(m), notifyUser: async () => undefined }));
 
-import { choosePayType, supportAction, supportGET, supportPOST, testimonialAction, testimonialUpload } from './community';
+import { choosePayType, supportAction, supportGET, supportPOST, supportUpload, testimonialAction, testimonialUpload } from './community';
 
 const URL_ = 'http://x/api/board?view=support';
 const get = async (token?: string) => (await supportGET(new Request(URL_, { headers: token ? { 'x-support-token': token } : {} }))).json();
@@ -44,6 +53,7 @@ const post = (body: unknown, token?: string) => supportPOST(new Request(URL_, { 
 beforeEach(() => {
   tables = { support_threads: [], support_messages: [], testimonials: [] };
   user = null;
+  alerts.length = 0;
 });
 
 describe('support chat', () => {
@@ -71,6 +81,38 @@ describe('support chat', () => {
     // A player's thread can't be opened with a visitor token
     user = null;
     expect((await get(`${tables.support_threads[0].id}.anything`)).messages).toEqual([]);
+  });
+
+  it('sends photos both ways, from private storage only', async () => {
+    user = { id: 'player-1' };
+    const { path, token } = await (await post({ upload: { type: 'image/jpeg', bytes: 1000 } })).json();
+    expect(token).toBe('t');
+    expect(buckets.support.public).toBe(false);
+    expect(tables.support_messages).toHaveLength(0); // asking for an upload sends nothing
+    const v = await (await post({ message: '', image: path })).json();
+    expect(v.messages).toEqual([expect.objectContaining({ body: '', image: `https://files.test/support/${path}?signed` })]);
+    expect(v.messages[0]).not.toHaveProperty('image_path');
+    const reply = await supportUpload({ type: 'image/png', bytes: 1000 });
+    await supportAction({ action: 'supportReply', threadId: tables.support_threads[0].id, message: 'Like this', image: reply.path }, 'ops@example.com');
+    expect((await get()).messages.at(-1)).toMatchObject({ from_operator: true, body: 'Like this', image: expect.stringContaining(reply.path) });
+  });
+
+  it('refuses files that aren’t photos and paths it didn’t issue', async () => {
+    user = { id: 'player-1' };
+    expect((await post({ upload: { type: 'image/svg+xml', bytes: 10 } })).status).toBe(422);
+    expect((await post({ upload: { type: 'image/jpeg', bytes: 6 * 1024 * 1024 } })).status).toBe(422);
+    for (const image of ['https://evil.example/x.png', '../testimonials/x.png', `video/${randomUUID()}.mp4`]) expect((await post({ message: 'hi', image })).status).toBe(422);
+    expect(tables.support_messages).toHaveLength(0);
+  });
+
+  it('alerts admins about every message, grouped by conversation', async () => {
+    user = { id: 'player-1' };
+    await post({ message: 'Hello' });
+    await post({ message: 'Anyone there?' });
+    const tag = `support:${tables.support_threads[0].id}`;
+    expect(alerts).toEqual([expect.objectContaining({ tag, url: '/admin?tab=support' }), expect.objectContaining({ tag })]);
+    await supportAction({ action: 'supportReply', threadId: tables.support_threads[0].id, message: 'Yes' }, 'ops@example.com');
+    expect(alerts).toHaveLength(2);
   });
 
   it('refuses empty and oversized messages', async () => {

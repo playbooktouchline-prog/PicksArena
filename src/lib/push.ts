@@ -42,7 +42,7 @@ const bytes = (b64url: string) => Uint8Array.from(atob(b64url.replace(/-/g, '+')
 /** Must run straight from a tap: browsers ignore the question otherwise. */
 export async function enablePush(): Promise<{ news: boolean }> {
   if (!pushSupported()) throw new Error('This browser can’t show notifications. Install the app first.');
-  if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked for PicksArena. Allow them in your phone or browser settings.');
+  if ((await Notification.requestPermission()) !== 'granted') throw new Error('Notifications are blocked for ClutchBoard. Allow them in your phone or browser settings.');
   const { key } = await getPushKey();
   const reg = await navigator.serviceWorker.getRegistration();
   if (!key || !reg) throw new Error('Notifications aren’t available right now. Try again soon.');

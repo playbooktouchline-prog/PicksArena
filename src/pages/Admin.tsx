@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { askConfirm, askPrompt } from '../components/NativeDialog';
+import { SignSwitch, askConfirm, askPrompt } from '../components/NativeDialog';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useStore } from '../store';
 import { SPORTS, sportById } from '../data/sports';
@@ -631,15 +631,18 @@ function AuditTab() {
 function CreditFunds({ run }: { run: (body: Record<string, unknown>) => Promise<boolean> }) {
   const [email, setEmail] = useState('');
   const [amount, setAmount] = useState('');
+  const [minus, setMinus] = useState(false);
   const [reason, setReason] = useState('');
   return (
     <form
       className="adm-card adm-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        const ok = await run({ action: 'creditFunds', email, amountCents: Math.round(Number(amount) * 100), reason });
+        const cents = Math.round(Number(amount) * 100);
+        const ok = await run({ action: 'creditFunds', email, amountCents: minus ? -Math.abs(cents) : cents, reason });
         if (ok) {
           setAmount('');
+          setMinus(false);
           setReason('');
         }
       }}
@@ -648,7 +651,8 @@ function CreditFunds({ run }: { run: (body: Record<string, unknown>) => Promise<
         <h2>Adjust a balance</h2>
         <span className="muted">Recorded on the ledger</span>
       </header>
-      <p className="muted small">For test funds until deposits open, and for corrections. Use a negative amount to debit.</p>
+      <p className="muted small">For test funds until deposits open, and for corrections.</p>
+      <SignSwitch labels={['+ Add money', '− Take money']} minus={minus} onChange={setMinus} />
       <div className="field-row">
         <label className="field grow">
           <span>Player email</span>

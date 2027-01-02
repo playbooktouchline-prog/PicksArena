@@ -34,7 +34,7 @@ export function SandboxCheckout() {
       <div className="adm-card adm-login sandbox-checkout">
         <p className="sandbox-badge">Sandbox processor: test payments only, no real money</p>
         <h1 className="sandbox-amount">{money(amount)}</h1>
-        <p className="muted">Deposit to PicksArena</p>
+        <p className="muted">Deposit to ClutchBoard</p>
         <label className="field">
           <span>Test card, last 4 digits</span>
           <input value={last4} onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" />

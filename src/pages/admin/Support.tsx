@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { PhotoPicker } from '../../components/PhotoPicker';
+import { PushSwitches } from '../../components/PushSwitches';
 import { MessageList } from '../../components/SupportChat';
 import { adminAction, adminView } from '../../lib/adminApi';
+import { uploadSupportPhoto } from '../../lib/photo';
 import { operatorToken } from '../../lib/supabase';
 import { MESSAGE_MAX, type SupportMessage, type SupportThread } from '../../shared/community';
 
@@ -31,6 +34,7 @@ export function SupportTab({ threads, setThreads, error, openPlayer }: { threads
   const [selected, setSelected] = useState<string | null>(null);
   const [messages, setMessages] = useState<SupportMessage[] | null>(null);
   const [text, setText] = useState('');
+  const [photo, setPhoto] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const thread = threads?.find((t) => t.id === selected);
@@ -40,6 +44,7 @@ export function SupportTab({ threads, setThreads, error, openPlayer }: { threads
     let alive = true;
     setMessages(null);
     setText('');
+    setPhoto(null);
     const load = async () => {
       try {
         const r = await adminView<{ messages: SupportMessage[] }>(await operatorToken(), { view: 'supportThread', id: selected });
@@ -56,10 +61,11 @@ export function SupportTab({ threads, setThreads, error, openPlayer }: { threads
     };
   }, [selected]);
 
-  const act = async (body: Record<string, unknown>) => {
+  const act = async (body: Record<string, unknown>, attach?: File | null) => {
     setBusy(true);
     setErr(null);
     try {
+      if (attach) body.image = await uploadSupportPhoto(attach, async (type, bytes) => adminAction(await operatorToken(), { action: 'supportUpload', type, bytes }));
       const r = await adminAction<{ messages: SupportMessage[]; threads: SupportThread[] }>(await operatorToken(), { ...body, threadId: selected });
       setMessages(r.messages);
       setThreads(r.threads);
@@ -73,7 +79,10 @@ export function SupportTab({ threads, setThreads, error, openPlayer }: { threads
   };
   const reply = async (e: FormEvent) => {
     e.preventDefault();
-    if (await act({ action: 'supportReply', message: text })) setText('');
+    if (await act({ action: 'supportReply', message: text }, photo)) {
+      setText('');
+      setPhoto(null);
+    }
   };
 
   if (!threads) return <p className="muted">{error ?? 'Loading conversations…'}</p>;
@@ -84,6 +93,7 @@ export function SupportTab({ threads, setThreads, error, openPlayer }: { threads
           <h2>Conversations</h2>
           <span className="muted">{threads.filter((t) => t.operator_unread).length} new</span>
         </header>
+        <PushSwitches admin />
         {threads.length === 0 ? (
           <p className="adm-empty">No messages yet. Players reach you with the Support button.</p>
         ) : (
@@ -136,9 +146,10 @@ export function SupportTab({ threads, setThreads, error, openPlayer }: { threads
             <form className="adm-form" onSubmit={reply}>
               <label className="field">
                 <span>Reply</span>
-                <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={MESSAGE_MAX} required />
+                <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={MESSAGE_MAX} />
               </label>
-              <button type="submit" className="pill-btn sm" disabled={busy || !text.trim()}>
+              <PhotoPicker photo={photo} onChange={setPhoto} disabled={busy} />
+              <button type="submit" className="pill-btn sm" disabled={busy || (!text.trim() && !photo)}>
                 Send reply
               </button>
             </form>

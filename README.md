@@ -1,4 +1,4 @@
-# PicksArena
+# ClutchBoard
 
 A daily fantasy **pick'em** web app: pick 2–6 player projections, call each one **More** or **Less**, choose a Power or Flex play, and win up to 37.5x your entry.
 
